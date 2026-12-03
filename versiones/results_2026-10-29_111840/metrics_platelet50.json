@@ -1,0 +1,766 @@
+{
+  "volume_name": "platelet-50.tif",
+  "volume_shape": [
+    50,
+    800,
+    800
+  ],
+  "classes": {
+    "1": {
+      "name": "Platelet Cell Body (C\u00e9lula Plaquetaria Completa)",
+      "num_instances_tested": 2,
+      "mean_dice_1click": 0.01316970059971645,
+      "mean_dice_bbox2d": 0.605389874198619,
+      "mean_dice_bbox_plus_2clicks": 0.6636006621879527,
+      "mean_time_1click_s": 1.9045767294592224,
+      "mean_time_bbox2d_s": 21.368502583005466,
+      "mean_time_bbox_plus_2clicks_s": 73.36879020754714,
+      "instances": [
+        {
+          "point_1click": {
+            "dice": 0.02550381084036864,
+            "iou": 0.012916616897206249,
+            "time_s": 2.399475708953105,
+            "point": [
+              24,
+              578,
+              320
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.7456634584510139,
+            "iou": 0.5944684171683228,
+            "time_s": 18.531953750061803,
+            "bbox": [
+              [
+                17,
+                18
+              ],
+              [
+                429,
+                792
+              ],
+              [
+                226,
+                549
+              ]
+            ],
+            "z_slice": 17
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.822009933201452,
+            "iou": 0.6978071856203748,
+            "time_s": 46.608693416113965,
+            "clicks": [
+              {
+                "point": [
+                  34,
+                  623,
+                  515
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  31,
+                  463,
+                  377
+                ],
+                "positive": false
+              }
+            ]
+          },
+          "instance_rank": 1,
+          "voxel_count": 2687391
+        },
+        {
+          "point_1click": {
+            "dice": 0.0008355903590642586,
+            "iou": 0.00041796980530197443,
+            "time_s": 1.40967774996534,
+            "point": [
+              20,
+              492,
+              584
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.4651162899462241,
+            "iou": 0.30303031226380556,
+            "time_s": 24.20505141594913,
+            "bbox": [
+              [
+                17,
+                18
+              ],
+              [
+                195,
+                590
+              ],
+              [
+                279,
+                682
+              ]
+            ],
+            "z_slice": 17
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.5051913911744533,
+            "iou": 0.3379639294232966,
+            "time_s": 100.1288869989803,
+            "clicks": [
+              {
+                "point": [
+                  28,
+                  203,
+                  375
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  31,
+                  435,
+                  352
+                ],
+                "positive": false
+              }
+            ]
+          },
+          "instance_rank": 2,
+          "voxel_count": 2002537
+        }
+      ]
+    },
+    "2": {
+      "name": "Mitochondria (Mitocondrias)",
+      "num_instances_tested": 2,
+      "mean_dice_1click": 0.706966334700492,
+      "mean_dice_bbox2d": 0.8836288047391756,
+      "mean_dice_bbox_plus_2clicks": 0.9092995780174633,
+      "mean_time_1click_s": 1.3978078125510365,
+      "mean_time_bbox2d_s": 2.2217057709931396,
+      "mean_time_bbox_plus_2clicks_s": 5.09354262490524,
+      "instances": [
+        {
+          "point_1click": {
+            "dice": 0.5224364592462752,
+            "iou": 0.3535796903730945,
+            "time_s": 1.396194125059992,
+            "point": [
+              43,
+              650,
+              350
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.870444147251355,
+            "iou": 0.7706074428574989,
+            "time_s": 3.0819926250260323,
+            "bbox": [
+              [
+                41,
+                42
+              ],
+              [
+                539,
+                674
+              ],
+              [
+                308,
+                374
+              ]
+            ],
+            "z_slice": 41
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.9005121466859779,
+            "iou": 0.8190287359443751,
+            "time_s": 5.900340082938783,
+            "clicks": [
+              {
+                "point": [
+                  41,
+                  582,
+                  362
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  41,
+                  642,
+                  324
+                ],
+                "positive": false
+              }
+            ]
+          },
+          "instance_rank": 1,
+          "voxel_count": 32859
+        },
+        {
+          "point_1click": {
+            "dice": 0.8914962101547087,
+            "iou": 0.8042337954289996,
+            "time_s": 1.3994215000420809,
+            "point": [
+              9,
+              232,
+              742
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.8968134622269961,
+            "iou": 0.8129300272621057,
+            "time_s": 1.3614189169602469,
+            "bbox": [
+              [
+                10,
+                11
+              ],
+              [
+                213,
+                262
+              ],
+              [
+                723,
+                765
+              ]
+            ],
+            "z_slice": 10
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.9180870093489487,
+            "iou": 0.8485774893935613,
+            "time_s": 4.286745166871697,
+            "clicks": [
+              {
+                "point": [
+                  6,
+                  250,
+                  741
+                ],
+                "positive": true
+              },
+              {
+                "point": [
+                  17,
+                  259,
+                  737
+                ],
+                "positive": false
+              }
+            ]
+          },
+          "instance_rank": 2,
+          "voxel_count": 14695
+        }
+      ]
+    },
+    "3": {
+      "name": "Alpha Granules - Single Instance (Gr\u00e1nulos Alfa)",
+      "num_instances_tested": 2,
+      "mean_dice_1click": 0.8821732401427267,
+      "mean_dice_bbox2d": 0.87030506369789,
+      "mean_dice_bbox_plus_2clicks": 0.9090124544888898,
+      "mean_time_1click_s": 1.4240997914457694,
+      "mean_time_bbox2d_s": 1.4612927290145308,
+      "mean_time_bbox_plus_2clicks_s": 4.327390291437041,
+      "instances": [
+        {
+          "point_1click": {
+            "dice": 0.8981881225141924,
+            "iou": 0.8151919042330001,
+            "time_s": 1.3941804999485612,
+            "point": [
+              3,
+              681,
+              382
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.8886823295618449,
+            "iou": 0.7996654360867559,
+            "time_s": 1.4172646660590544,
+            "bbox": [
+              [
+                3,
+                4
+              ],
+              [
+                656,
+                709
+              ],
+              [
+                349,
+                425
+              ]
+            ],
+            "z_slice": 3
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.9197760610515122,
+            "iou": 0.8514679483467485,
+            "time_s": 4.33098945801612,
+            "clicks": [
+              {
+                "point": [
+                  2,
+                  697,
+                  417
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  7,
+                  708,
+                  344
+                ],
+                "positive": true
+              }
+            ]
+          },
+          "instance_rank": 1,
+          "voxel_count": 15574
+        },
+        {
+          "point_1click": {
+            "dice": 0.866158357771261,
+            "iou": 0.7639147527415684,
+            "time_s": 1.4540190829429775,
+            "point": [
+              14,
+              451,
+              527
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.851927797833935,
+            "iou": 0.7420507144294627,
+            "time_s": 1.5053207919700071,
+            "bbox": [
+              [
+                15,
+                16
+              ],
+              [
+                424,
+                471
+              ],
+              [
+                506,
+                546
+              ]
+            ],
+            "z_slice": 15
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.8982488479262672,
+            "iou": 0.815291952484524,
+            "time_s": 4.323791124857962,
+            "clicks": [
+              {
+                "point": [
+                  9,
+                  442,
+                  549
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  16,
+                  463,
+                  509
+                ],
+                "positive": false
+              }
+            ]
+          },
+          "instance_rank": 2,
+          "voxel_count": 14833
+        }
+      ]
+    },
+    "4": {
+      "name": "Canalicular System - OCS (Sistema Canalicular)",
+      "num_instances_tested": 2,
+      "mean_dice_1click": 0.5563696914049958,
+      "mean_dice_bbox2d": 0.6815918155228128,
+      "mean_dice_bbox_plus_2clicks": 0.8740331779267183,
+      "mean_time_1click_s": 1.3965054170694202,
+      "mean_time_bbox2d_s": 1.4007463754387572,
+      "mean_time_bbox_plus_2clicks_s": 4.337087792402599,
+      "instances": [
+        {
+          "point_1click": {
+            "dice": 0.8569066793582405,
+            "iou": 0.7496384274882762,
+            "time_s": 1.3906387500464916,
+            "point": [
+              30,
+              768,
+              395
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.8678425452001326,
+            "iou": 0.7665387367462434,
+            "time_s": 1.389699833933264,
+            "bbox": [
+              [
+                29,
+                30
+              ],
+              [
+                711,
+                800
+              ],
+              [
+                366,
+                446
+              ]
+            ],
+            "z_slice": 29
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.8886967010708149,
+            "iou": 0.7996887095783244,
+            "time_s": 4.351604292867705,
+            "clicks": [
+              {
+                "point": [
+                  23,
+                  725,
+                  385
+                ],
+                "positive": true
+              },
+              {
+                "point": [
+                  34,
+                  731,
+                  367
+                ],
+                "positive": true
+              }
+            ]
+          },
+          "instance_rank": 1,
+          "voxel_count": 44532
+        },
+        {
+          "point_1click": {
+            "dice": 0.2558327034517511,
+            "iou": 0.14667899344177043,
+            "time_s": 1.4023720840923488,
+            "point": [
+              42,
+              132,
+              240
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.4953410858454929,
+            "iou": 0.32920489898791006,
+            "time_s": 1.4117929169442505,
+            "bbox": [
+              [
+                9,
+                10
+              ],
+              [
+                134,
+                234
+              ],
+              [
+                214,
+                297
+              ]
+            ],
+            "z_slice": 9
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.8593696547826216,
+            "iou": 0.7534164406426038,
+            "time_s": 4.322571291937493,
+            "clicks": [
+              {
+                "point": [
+                  42,
+                  132,
+                  240
+                ],
+                "positive": true
+              },
+              {
+                "point": [
+                  9,
+                  146,
+                  267
+                ],
+                "positive": false
+              }
+            ]
+          },
+          "instance_rank": 2,
+          "voxel_count": 34575
+        }
+      ]
+    },
+    "5": {
+      "name": "Whole Dense Granule (Gr\u00e1nulo Denso Completo 5\u222a6)",
+      "num_instances_tested": 2,
+      "mean_dice_1click": 0.5275881382439295,
+      "mean_dice_bbox2d": 0.744736722075684,
+      "mean_dice_bbox_plus_2clicks": 0.7400311647137546,
+      "mean_time_1click_s": 1.4062324790284038,
+      "mean_time_bbox2d_s": 1.4029528954415582,
+      "mean_time_bbox_plus_2clicks_s": 4.267043603409547,
+      "instances": [
+        {
+          "point_1click": {
+            "dice": 0.4098617855808741,
+            "iou": 0.2577523021988348,
+            "time_s": 1.4091219580732286,
+            "point": [
+              46,
+              170,
+              532
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.7593407541634308,
+            "iou": 0.6120461816664349,
+            "time_s": 1.428149874904193,
+            "bbox": [
+              [
+                47,
+                48
+              ],
+              [
+                152,
+                217
+              ],
+              [
+                511,
+                566
+              ]
+            ],
+            "z_slice": 47
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.8039124359571496,
+            "iou": 0.6721183800623053,
+            "time_s": 4.283141665859148,
+            "clicks": [
+              {
+                "point": [
+                  48,
+                  165,
+                  557
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  45,
+                  166,
+                  545
+                ],
+                "positive": true
+              }
+            ]
+          },
+          "instance_rank": 1,
+          "voxel_count": 10642
+        },
+        {
+          "point_1click": {
+            "dice": 0.6453144909069848,
+            "iou": 0.4763574176998717,
+            "time_s": 1.403342999983579,
+            "point": [
+              9,
+              508,
+              237
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.7301326899879372,
+            "iou": 0.5749677027129722,
+            "time_s": 1.3777559159789234,
+            "bbox": [
+              [
+                6,
+                7
+              ],
+              [
+                468,
+                518
+              ],
+              [
+                234,
+                280
+              ]
+            ],
+            "z_slice": 6
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.6761498934703597,
+            "iou": 0.5107450534885922,
+            "time_s": 4.250945540959947,
+            "clicks": [
+              {
+                "point": [
+                  9,
+                  494,
+                  256
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  10,
+                  500,
+                  234
+                ],
+                "positive": true
+              }
+            ]
+          },
+          "instance_rank": 2,
+          "voxel_count": 9744
+        }
+      ]
+    },
+    "6": {
+      "name": "Dense Granule Core (N\u00facleo Osmiof\u00edlico - Clase 6)",
+      "num_instances_tested": 2,
+      "mean_dice_1click": 0.6810104999628472,
+      "mean_dice_bbox2d": 0.7652090023777443,
+      "mean_dice_bbox_plus_2clicks": 0.8390436570659173,
+      "mean_time_1click_s": 1.3907948125270195,
+      "mean_time_bbox2d_s": 1.4150421874946915,
+      "mean_time_bbox_plus_2clicks_s": 4.268887603946496,
+      "instances": [
+        {
+          "point_1click": {
+            "dice": 0.8212662829445623,
+            "iou": 0.6967360575687483,
+            "time_s": 1.3875034169759601,
+            "point": [
+              45,
+              174,
+              531
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.8474030331499127,
+            "iou": 0.7352119236143456,
+            "time_s": 1.3732084169751033,
+            "bbox": [
+              [
+                47,
+                48
+              ],
+              [
+                159,
+                202
+              ],
+              [
+                513,
+                553
+              ]
+            ],
+            "z_slice": 47
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.8768696581196581,
+            "iou": 0.7807372175980976,
+            "time_s": 4.263634208939038,
+            "clicks": [
+              {
+                "point": [
+                  48,
+                  182,
+                  517
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  43,
+                  184,
+                  538
+                ],
+                "positive": true
+              }
+            ]
+          },
+          "instance_rank": 1,
+          "voxel_count": 3805
+        },
+        {
+          "point_1click": {
+            "dice": 0.5407547169811321,
+            "iou": 0.37057150245668474,
+            "time_s": 1.394086208078079,
+            "point": [
+              17,
+              103,
+              254
+            ]
+          },
+          "bbox_2d": {
+            "dice": 0.6830149716055757,
+            "iou": 0.5186201489611917,
+            "time_s": 1.4568759580142796,
+            "bbox": [
+              [
+                17,
+                18
+              ],
+              [
+                88,
+                118
+              ],
+              [
+                243,
+                266
+              ]
+            ],
+            "z_slice": 17
+          },
+          "bbox_plus_2clicks": {
+            "dice": 0.8012176560121765,
+            "iou": 0.6683595733875064,
+            "time_s": 4.274140998953953,
+            "clicks": [
+              {
+                "point": [
+                  17,
+                  92,
+                  247
+                ],
+                "positive": false
+              },
+              {
+                "point": [
+                  14,
+                  102,
+                  256
+                ],
+                "positive": true
+              }
+            ]
+          },
+          "instance_rank": 2,
+          "voxel_count": 1461
+        }
+      ]
+    }
+  }
+}

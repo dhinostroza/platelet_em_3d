@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env.sample
+.token_*
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+build/
+.dart_tool/
+*.log
+models/models/nnInteractive_v1.0/fold_0/checkpoint_final.pth
