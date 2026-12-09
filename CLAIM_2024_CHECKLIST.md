@@ -1,0 +1,52 @@
+# Supplementary Material: CLAIM 2024 Checklist
+
+**Manuscript:** *Promptable 3D Deep Learning for Volumetric Segmentation of Human Platelet Organelles in Serial Block-Face Scanning Electron Microscopy*  
+**Guideline:** Tejani AS et al., Checklist for Artificial Intelligence in Medical Imaging (CLAIM): 2024 Update (*Radiol Artif Intell* 2024;6(4):e240300).
+
+| Item | Section / Topic | Manuscript Location | Notes / Status |
+| :---: | :--- | :--- | :--- |
+| 1 | Title / Abstract: identify AI technology | Title, Abstract | Promptable 3D foundation model (nnInteractive v1.0) vs. supervised 3D CNN (nnU-Net v2.8.1). |
+| 2 | Structured summary (Abstract) | Abstract | Purpose, Materials and Methods, Results, Conclusion. |
+| 3 | Scientific and clinical background | Section 1 | Platelet ultrastructure, inherited platelet disorders, SBF-SEM annotation bottleneck. |
+| 4 | Study objectives and hypotheses | Section 1 | Three explicit methodological hypotheses stated. |
+| 5 | Study design (prospective/retrospective) | Section 2.1 | Retrospective methodological benchmark. |
+| 6 | Study goal (model creation, evaluation, etc.) | Abstract, Section 2.1 | Comparative evaluation of pretrained vs. supervised segmentation. |
+| 7 | Data sources | Section 2.2, Data Availability | Public Guay et al. (NIBIB, NIH) human platelet SBF-SEM dataset. |
+| 8 | Eligibility criteria / donor info | Section 2.2 | Single donor (Subject 1); UAMS IRB approval and informed consent in original study. |
+| 9 | Data preprocessing | Section 2.4 | Built-in float32 normalization (nnInteractive); $5\times$ linear $Z$-resampling tested. |
+| 10 | Selection of data subsets | Section 2.3 | `platelet-50` (train), `platelet-24` (internal test), `platelet-full` (qualitative). |
+| 11 | De-identification methods | Section 2.2, Ethics | Reviewed by NIBIB; no PII/PHI; cleared for public release. |
+| 12 | Missing data / excluded slices | Section 2.2 | No slices excluded. |
+| 13 | Image acquisition protocol | Section 2.2 | Zeiss Sigma 3View SBF-SEM, $10\text{ nm}$ $XY$, $50\text{ nm}$ $Z$, 16-bit TIFF. |
+| 14 | Reference standard definition | Section 2.2 | Seven mutually exclusive voxel-level classes; whole dense granule = classes 5 $\cup$ 6. |
+| 15 | Rationale for reference standard | Section 2.2 | Expert-reviewed manual 3D segmentation from benchmark dataset [4]. |
+| 16 | Source of reference standard annotations | Section 2.2 | Tool-assisted manual segmentation in Amira by NIBIB laboratory members [4]. |
+| 17 | Annotation tools | Section 2.2 | Amira (original dataset creation). |
+| 18 | Inter-/intra-rater variability | Section 2.2 | Repeated expert review in Guay et al.; formal inter-rater metrics not reported in source dataset. |
+| 19 | Intended sample size / power | Section 2.5, Section 4.3 | Single donor, 2–3 objects/class (1/class for enhancements); no inferential statistics. |
+| 20 | Data partition disjointness | Section 2.3 | Spatially disjoint along $y$ (`platelet-24` vs. `platelet-50`), same donor/session. |
+| 21 | Data augmentation / class imbalance | Section 2.4 | Default nnU-Net v2.8.1 `3d_fullres` pipeline with mirroring TTA. |
+| 22 | Model architecture description | Section 2.4 | Residual-encoder 3D U-Net (nnInteractive v1.0); 3D full-resolution nnU-Net v2.8.1. |
+| 23 | Software libraries, frameworks, versions | Section 2.4, Code Availability | Python 3.11, PyTorch (MPS), nninteractive, nnU-Net v2.8.1, tifffile, scikit-image, scipy. |
+| 24 | Initialization of model parameters | Section 2.4 | Pretrained `MIC-DKFZ/nnInteractive` v1.0 weights (no fine-tuning); nnU-Net trained from scratch. |
+| 25 | Training details (epochs, stopping) | Section 2.4 | nnU-Net fold 0, 51 epochs, best EMA pseudo-Dice checkpoint (epoch 45). |
+| 26 | Model selection method | Section 2.4 | Highest internal validation EMA pseudo-Dice (87.39%). |
+| 27 | Ensembling techniques | Section 2.4, Section 4.3 | Single fold (fold 0) with mirroring TTA; 5-fold ensembling noted as limitation. |
+| 28 | Metrics of model performance | Section 2.5 | 3D DSC, IoU, volume, Marching Cubes surface area, sphericity, inference latency. |
+| 29 | Statistical measures of uncertainty | Section 2.5, Tables 3 & 5 | Population SD across objects; no inferential tests due to small $n$. |
+| 30 | Robustness / sensitivity analysis | Section 2.4, Table 4 | Prompt ablation (1 click, 2D box, box + 2 clicks), $5\times$ $Z$-resampling, seeding, topology rules. |
+| 31 | Methods for explainability / interpretability | Section 3.6 | Qualitative and volumetric failure analysis (under-segmentation vs. OCS branching). |
+| 32 | Validation on external or additional partitions | Section 3.4, Table 5 | Zero-shot nnInteractive evaluation on `platelet-50.tif` (unseen by nnInteractive). |
+| 33 | Clinical / workflow latency | Tables 3 & 5 | Mean 2D-box inference latency ($1.38\text{–}2.25\text{ s}$ for organelles; $15.90\text{–}21.37\text{ s}$ for cell). |
+| 34 | Flow of participants / data | Table 1 | Partition sizes and labeled voxel volumes reported. |
+| 35 | Demographic / dataset characteristics | Section 2.2, Table 1 | Single healthy donor (Subject 1); voxel dimensions and labeled volumes. |
+| 36 | Organelle distribution in reference standard | Section 3.5, Table 6 | Volume fractions and 3D object counts in `platelet-24` and `platelet-50`. |
+| 37 | Performance metrics on test partition | Sections 3.2–3.3, Tables 2–4 | Whole-volume (nnU-Net), per-object (nnInteractive), and paired single-object DSC. |
+| 38 | Downstream morphometric impact | Section 3.5, Section 4.1 | Dense-granule volume recovery (~30% of reference despite 6 vs. 5 objects). |
+| 39 | Failure analysis | Section 3.6 | Under-segmentation of dense granules (nnU-Net); branching OCS misses (nnInteractive). |
+| 40 | Study limitations | Section 4.3 | Single donor, simulated prompts, small $n$, unit-of-analysis mismatch, single-fold nnU-Net, $5\times$ $Z$-anisotropy. |
+| 41 | Implications for practice / generalizability | Section 4.2, Section 4.4 | Hybrid interactive-supervised workflow; non-diagnostic scope; RadContour and dcmnorm outlook. |
+| 42 | Code and data availability | Declarations | Public dataset DOI included; code repository at https://github.com/dhinostroza/platelet_em_3d. |
+| 43 | Registration / protocol | N/A | Retrospective methodological study; not a prospective clinical trial. |
+| 44 | Funding and conflicts of interest | Declarations | Funding, Competing Interests, Author Contributions, and AI-use disclosure included. |
+
