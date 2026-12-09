@@ -37,12 +37,13 @@ from skimage.measure import marching_cubes, mesh_surface_area
 
 # Paths
 PROJECT_DIR = Path(
-    "/Users/dhinostroza/Desktop/Clientes/2026-09-29 Hematología/"
-    "2026-10-30 Clase 8 Segment/platelets/Plaquetas_microsc_electr"
+    "/Users/dhinostroza/Desktop/Clientes/2026-08-26 U Indoamérica/"
+    "2026-09-29 Clases Hematología/2026-10-30 Clase 8 Segment/"
+    "Plaquetas_microsc_electr"
 )
 DATA_DIR = PROJECT_DIR / "data"
 NNUNET_EVAL_DIR = PROJECT_DIR / "eval_results"
-WORKSPACE_DIR = Path("/Users/dhinostroza/.gemini/antigravity/scratch/hemato_segmentacion_3d")
+WORKSPACE_DIR = Path(__file__).resolve().parent
 MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v1.0"
 RESULTS_DIR = WORKSPACE_DIR / "results"
 

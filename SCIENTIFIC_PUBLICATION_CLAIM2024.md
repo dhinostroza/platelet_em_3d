@@ -90,7 +90,11 @@ During training on platelet-50, nnU-Net reached an internal validation EMA pseud
 | 5 $\cup$ 6 Whole dense granules | 42.6 % |
 | 6 Dense granule core | 52.3 % |
 
-Per-object accuracy and 2D-box inference latency for nnInteractive v1.0 across the three largest objects of each class in platelet-24 are presented in Table 3. A single 3D click produced variable overlap, whereas adding a 2D bounding box and two corrective clicks raised mean DSC to $79.9\%$ for mitochondria, $85.1\%$ for $\alpha$-granules, $88.8\%$ for whole dense granules, and $84.5\%$ for dense cores, with mean 2D-box inference times of $1.38\text{–}2.25\text{ s}$ per organelle on Apple Silicon. In contrast, mean OCS accuracy remained low ($42.7\%$).
+Per-object accuracy and 2D-box inference latency for nnInteractive v1.0 across the three largest objects of each class in platelet-24 are presented in Table 3, and representative 2D axial overlays across prompt regimes are shown in Figure 1. A single 3D click produced variable overlap, whereas adding a 2D bounding box and two corrective clicks raised mean DSC to $79.9\%$ for mitochondria, $85.1\%$ for $\alpha$-granules, $88.8\%$ for whole dense granules, and $84.5\%$ for dense cores, with mean 2D-box inference times of $1.38\text{–}2.25\text{ s}$ per organelle on Apple Silicon. In contrast, mean OCS accuracy remained low ($42.7\%$).
+
+![Figure 1: 2D axial SBF-SEM slice overlay comparison on platelet-24.tif](figures/Figure1_2D_Overlay.png)
+
+**Figure 1:** Axial SBF-SEM slice overlay comparison on the unseen test volume (`platelet-24.tif`, Class 2: mitochondrion, $Z$-slice 10). From left to right: original grayscale SBF-SEM slice with the cyan 2D bounding box and red point prompt, expert reference standard, nnInteractive v1.0 with a single 3D click (global 3D DSC $50.4\%$), 2D bounding box ($83.7\%$), and 2D bounding box plus two corrective clicks ($86.7\%$).
 
 **Table 3: nnInteractive v1.0 per-object DSC on platelet-24.tif (3 largest objects per class; maximum / mean $\pm$ SD)**
 
@@ -106,7 +110,11 @@ Per-object accuracy and 2D-box inference latency for nnInteractive v1.0 across t
 SD denotes the population standard deviation across the 3 evaluated objects.
 
 ### 3.3 Direct Single-Object Comparison and Enhancements
-Table 4 compares nnU-Net and nnInteractive directly on the single largest object of each class in platelet-24, alongside the four algorithmic enhancements. For nnU-Net, the compared mask was the 3D connected component overlapping the reference object most strongly; for the cell class, nnU-Net merged adjacent touching platelets, reducing single-object DSC to $24.1\%$. On compact organelles, nnInteractive (box plus two clicks) outperformed nnU-Net on the mitochondrion ($86.7\%$ vs. $71.0\%$), $\alpha$-granule ($86.5\%$ vs. $81.5\%$), whole dense granule ($90.7\%$ vs. $50.5\%$), and dense core ($87.6\%$ vs. $60.8\%$), whereas nnU-Net remained substantially stronger on the OCS ($83.4\%$ vs. $43.4\%$).
+Table 4 and Figure 4 compare nnU-Net and nnInteractive directly on the single largest object of each class in platelet-24, alongside the four algorithmic enhancements, and Figure 2 shows the side-by-side 3D volumetric multi-organelle reconstruction of the test subvolume. For nnU-Net, the compared mask was the 3D connected component overlapping the reference object most strongly; for the cell class, nnU-Net merged adjacent touching platelets, reducing single-object DSC to $24.1\%$. On compact organelles, nnInteractive (box plus two clicks) outperformed nnU-Net on the mitochondrion ($86.7\%$ vs. $71.0\%$), $\alpha$-granule ($86.5\%$ vs. $81.5\%$), whole dense granule ($90.7\%$ vs. $50.5\%$), and dense core ($87.6\%$ vs. $60.8\%$), whereas nnU-Net remained substantially stronger on the OCS ($83.4\%$ vs. $43.4\%$).
+
+![Figure 2: 3D volumetric multi-organelle reconstruction of platelet-24.tif](figures/Figure2_3D_Reconstruction.png)
+
+**Figure 2:** Side-by-side 3D surface mesh reconstructions of human platelet organelles in the central subvolume of `platelet-24.tif` ($Y$: 250–600, $X$: 200–550; physical scale in nanometers). Left: expert reference standard (`platelet-24-labels.tif`). Right: combined segmentation (`nnU-Net` whole-volume cytoplasm/OCS with `nnInteractive` box-plus-two-clicks organelle refinements) depicting cytoplasm (translucent blue), mitochondria (green), $\alpha$-granules (gold), OCS (purple), and $\delta$-dense granules and cores (orange/red).
 
 **Table 4: DSC on the largest object of each class in platelet-24.tif ($n = 1$ per class)**
 
@@ -120,6 +128,10 @@ Table 4 compares nnU-Net and nnInteractive directly on the single largest object
 | 6 Dense granule core | 60.8 % | 87.6 % | 84.6 % | 79.4 % | 54.2 % / 84.3 % | 84.3 % |
 
 Isotropic $5\times$ $Z$-resampling improved overlap for the mitochondrion (reaching $91.9\%$) and the whole dense granule ($92.0\%$ with a box alone), while post-hoc topology rules produced no further change on those organelle predictions. Seeding nnInteractive automatically from the nnU-Net output raised dense-granule DSC from $50.5\%$ to $88.1\%$ and dense-core DSC from $60.8\%$ to $84.6\%$ without manual clicks or reference labels, though it degraded performance on the mitochondrion ($49.6\%$) and cell ($29.0\%$).
+
+![Figure 4: Quantitative 3D dataset benchmark and same-object DSC comparison](figures/Figure4_Benchmark_Comparison.png)
+
+**Figure 4:** Quantitative benchmark summary across all six platelet compartments on `platelet-24.tif`, pairing the full-volume nnU-Net v2.8.1 and per-object nnInteractive v1.0 DSC table with the direct same-object grouped bar comparison (`nnU-Net` vs. `nnInteractive` 2D box + 2 clicks).
 
 ### 3.4 Evaluation on platelet-50.tif
 Because nnInteractive was not trained on platelet-50, we also tested its zero-shot performance on the two largest objects of each class in that volume (Table 5). With a 2D box and two clicks, mean DSC reached $90.9\%$ for both mitochondria and $\alpha$-granules, $87.4\%$ for the OCS, $74.0\%$ for whole dense granules, and $83.9\%$ for dense cores.
@@ -152,7 +164,15 @@ Table 6 summarizes the organelle volume fractions and 3D object counts in the re
 Object counts in Table 6 use 3D connectivity with minimum sizes of 350 voxels for mitochondria (after closing), 45 for $\alpha$-granules, 15 for whole dense granules (after closing), and 4 for dense cores. Counts include platelets truncated by subvolume boundaries and are not per platelet.
 
 ### 3.6 Failure Analysis
-Two contrasting failure modes explain the main performance differences between the two models. First, nnU-Net's low DSC on whole dense granules ($42.6\%$) stemmed primarily from severe per-granule under-segmentation rather than missed detections; filtering out small components changed DSC by no more than $0.5$ percentage points. Second, nnInteractive struggled on the OCS in platelet-24 (mean per-object DSC $42.7\%$ versus $78.2\%$ whole-volume DSC for nnU-Net) because the OCS forms an extended, branching membrane network throughout the cytoplasm: a local 2D box captures the prompted branch but misses disconnected canaliculi elsewhere in the cell. Notably, in platelet-50—where the two largest OCS components were more spatially compact—nnInteractive reached a mean DSC of $87.4\%$.
+Two contrasting failure modes explain the main performance differences between the two models (Figures 3A and 3B). First, nnU-Net's low DSC on whole dense granules ($42.6\%$) stemmed primarily from severe per-granule under-segmentation rather than missed detections (Figure 3A); filtering out small components changed DSC by no more than $0.5$ percentage points. Second, nnInteractive struggled on the OCS in platelet-24 (mean per-object DSC $42.7\%$ versus $78.2\%$ whole-volume DSC for nnU-Net) because the OCS forms an extended, branching membrane network throughout the cytoplasm: a local 2D box captures the prompted branch but misses disconnected canaliculi or over-segments surrounding regions (Figure 3B). Notably, in platelet-50—where the two largest OCS components were more spatially compact—nnInteractive reached a mean DSC of $87.4\%$.
+
+![Figure 3A: 3D volumetric error analysis on a compact dense granule](figures/Figure3A_DenseGranule_Failure.png)
+
+**Figure 3A:** 3D volumetric error-map comparison (green: true positive; red: false positive; blue: false negative) and morphometry for the largest whole $\delta$-dense granule (Class 5) in `platelet-24.tif`. nnU-Net v2.8.1 ($50.5\%$ DSC) exhibits pronounced false-negative volumetric under-segmentation ($0.0193$ vs. $0.0553\text{ }\mu\text{m}^3$), whereas optimized nnInteractive v1.0 ($91.9\%$ DSC) closely recovers both volume ($0.0492\text{ }\mu\text{m}^3$) and sphericity ($\Psi = 0.796$ vs. $0.745$).
+
+![Figure 3B: 3D volumetric error analysis on the branching open canalicular system](figures/Figure3B_OCS_Failure.png)
+
+**Figure 3B:** Complementary 3D volumetric error-map comparison and morphometry for the largest open canalicular system (OCS, Class 4) component in `platelet-24.tif`. nnU-Net v2.8.1 ($83.4\%$ DSC) faithfully preserves the branching volume ($0.2561$ vs. $0.2759\text{ }\mu\text{m}^3$, $\Psi = 0.275$ vs. $0.258$), whereas nnInteractive v1.0 ($43.3\%$ DSC) over-segments surrounding tissue ($0.4371\text{ }\mu\text{m}^3$, large red false-positive regions).
 
 ---
 
