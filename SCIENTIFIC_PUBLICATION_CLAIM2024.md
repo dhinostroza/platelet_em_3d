@@ -22,7 +22,7 @@ $^{*}$Corresponding author: nelson.hinostroza@hpas.gob.ec | ORCID: https://orcid
 
 **Conclusion:** Zero-shot promptable 3D segmentation outperforms single-volume supervised training on compact platelet organelles, while supervised training remains better for the branching OCS and cell envelope. A class-selective, click-free hybrid workflow clearly improves rare-organelle volume recovery. Because all data come from one donor, these results do not support diagnostic use.
 
-**Keywords:** serial block-face scanning electron microscopy; human platelets; 3D segmentation; promptable foundation models; nnInteractive; nnU-Net; ultrastructural morphometry
+**Keywords:** Volume Electron Microscopy; Blood Platelets; Imaging, Three-Dimensional/methods; nnU-Net; nnInteractive
 
 ---
 
