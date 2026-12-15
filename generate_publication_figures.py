@@ -19,11 +19,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import numpy as np
 import scipy.ndimage as ndi
 from skimage.measure import marching_cubes
+import tifffile
 
 WORKSPACE_DIR = Path(__file__).resolve().parent
 RESULTS_DIR = WORKSPACE_DIR / "results"
@@ -35,6 +36,7 @@ PROJECT_DIR = Path(
     "2026-09-29 Clases Hematología/2026-10-30 Clase 8 Segment/"
     "Plaquetas_microsc_electr"
 )
+DATA_DIR = PROJECT_DIR / "data"
 NNUNET_PRED_PATH = PROJECT_DIR / "eval_results" / "pred_platelet24_tta.npy"
 
 SPACING_UM = (0.05, 0.01, 0.01)  # (Z, Y, X) in micrometers (50, 10, 10 nm)
@@ -369,7 +371,228 @@ def generate_figure6_stats():
     print(f"[OK] Saved {out_path}")
 
 
+def generate_figure1_2d_overlay():
+    img_vol = tifffile.imread(str(DATA_DIR / "platelet-24.tif"))
+    base_npz = np.load(RESULTS_DIR / "benchmark_volumes.npz")
+
+    gt = base_npz["c2_gt"].astype(bool)
+    pred_pt = base_npz["c2_pt"].astype(bool)
+    pred_box = base_npz["c2_box"].astype(bool)
+    pred_ref = base_npz["c2_ref"].astype(bool)
+    z_slice = int(base_npz["c2_z_best"])
+    bbox2d = base_npz["c2_bbox2d"]  # [[z0, z1], [y0, y1], [x0, x1]]
+    pt_coord = base_npz["c2_pt_coord"]  # [z, y, x]
+
+    # Crop nicely around the mitochondrion with context
+    ys, xs = np.where(gt[z_slice] | pred_ref[z_slice])
+    pad = 95
+    y0 = max(0, int(ys.min()) - pad)
+    y1 = min(img_vol.shape[1], int(ys.max()) + pad)
+    x0 = max(0, int(xs.min()) - pad)
+    x1 = min(img_vol.shape[2], int(xs.max()) + pad)
+
+    raw_crop = img_vol[z_slice, y0:y1, x0:x1].astype(np.float32)
+    p1, p99 = np.percentile(raw_crop, [1, 99])
+    gray = np.clip((raw_crop - p1) / max(1e-6, p99 - p1), 0.0, 1.0)
+
+    d_pt = dice_score(pred_pt, gt) * 100.0
+    d_box = dice_score(pred_box, gt) * 100.0
+    d_ref = dice_score(pred_ref, gt) * 100.0
+
+    fig, axes = plt.subplots(1, 5, figsize=(16.0, 3.8), dpi=300, facecolor="white")
+    panels = [
+        ("(A) Original SBF-SEM\n+ Prompts (Z = 10)", None, None),
+        ("(B) Expert Reference\n(3D Ground Truth)", gt[z_slice, y0:y1, x0:x1], "#2ECC71"),
+        (f"(C) nnInteractive: 1-Click\n3D DSC = {d_pt:.1f}%", pred_pt[z_slice, y0:y1, x0:x1], "#E74C3C"),
+        (f"(D) nnInteractive: 2D Box\n3D DSC = {d_box:.1f}%", pred_box[z_slice, y0:y1, x0:x1], "#F39C12"),
+        (f"(E) nnInteractive: Box + 2 Clicks\n3D DSC = {d_ref:.1f}%", pred_ref[z_slice, y0:y1, x0:x1], "#00B4D8"),
+    ]
+
+    gt_2d = gt[z_slice, y0:y1, x0:x1]
+    for idx, (title, mask_2d, col) in enumerate(panels):
+        ax = axes[idx]
+        ax.imshow(gray, cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+        if idx == 0:
+            by0, by1 = int(bbox2d[1][0]) - y0, int(bbox2d[1][1]) - y0
+            bx0, bx1 = int(bbox2d[2][0]) - x0, int(bbox2d[2][1]) - x0
+            ax.add_patch(Rectangle((bx0, by0), bx1 - bx0, by1 - by0, fill=False, edgecolor="#00E5FF", linewidth=1.8))
+            ax.scatter([int(pt_coord[2]) - x0], [int(pt_coord[1]) - y0], c="#FF3B30", s=45, marker="o", edgecolors="white", linewidths=0.8, zorder=5)
+            # 500 nm scale bar (50 px at 10 nm/px)
+            bar_x = 14
+            bar_y = gray.shape[0] - 16
+            ax.plot([bar_x, bar_x + 50], [bar_y, bar_y], color="white", linewidth=3.0)
+            ax.text(bar_x + 25, bar_y - 7, "500 nm", color="white", fontsize=8, fontweight="bold", ha="center", va="bottom",
+                    bbox=dict(facecolor="black", alpha=0.45, edgecolor="none", pad=1.2))
+        else:
+            if mask_2d is not None and mask_2d.any():
+                rgba = np.zeros((*mask_2d.shape, 4), dtype=np.float32)
+                rgb = matplotlib.colors.to_rgb(col)
+                rgba[mask_2d, :3] = rgb
+                rgba[mask_2d, 3] = 0.50
+                ax.imshow(rgba, interpolation="nearest")
+            if idx >= 2 and gt_2d.any():
+                ax.contour(gt_2d.astype(float), levels=[0.5], colors=["#7CFC00"], linewidths=1.1)
+
+        ax.set_title(title, fontsize=9.2, fontweight="bold", pad=6)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_edgecolor("#CCCCCC")
+            sp.set_linewidth(0.8)
+
+    legend_handles = [
+        Patch(facecolor="none", edgecolor="#00E5FF", linewidth=1.6, label="2D BBox prompt"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#FF3B30", markeredgecolor="black", markersize=6.5, label="3D click prompt"),
+        Line2D([0], [0], color="#7CFC00", linewidth=1.8, label="Expert GT contour"),
+        Patch(facecolor="#2ECC71", alpha=0.6, label="Reference mask"),
+        Patch(facecolor="#00B4D8", alpha=0.6, label="Box + 2 clicks prediction"),
+    ]
+    fig.legend(handles=legend_handles, loc="lower center", ncol=5, frameon=True, facecolor="#F8F9FA", edgecolor="#D0D7DE", fontsize=8.5, bbox_to_anchor=(0.5, 0.01))
+    plt.subplots_adjust(left=0.015, right=0.985, top=0.84, bottom=0.14, wspace=0.06)
+    out_path = FIGURES_DIR / "Figure1_2D_Overlay_Clean.png"
+    fig.savefig(out_path, dpi=300, facecolor="white")
+    plt.close(fig)
+    print(f"[OK] Saved {out_path}")
+
+
+def generate_figure2_3d_reconstruction():
+    lbl_vol = tifffile.imread(str(DATA_DIR / "platelet-24-labels.tif"))
+    nnunet_pred = np.load(NNUNET_PRED_PATH)
+    hyb_npz = np.load(RESULTS_DIR / "hybrid_platelet24_pred.npz")
+
+    # Central human platelet subvolume (Y: 250-600, X: 200-550)
+    sl = (slice(None), slice(250, 600), slice(200, 550))
+    gt_sub = lbl_vol[sl]
+    nn_sub = nnunet_pred[sl]
+
+    # Build combined hybrid prediction on the subvolume (nnU-Net cell/OCS/alpha + click-free hybrid dense/core/mito)
+    hyb_mito = hyb_npz["c2_hybrid_iso"][sl].astype(bool)
+    hyb_dg = hyb_npz["c5_hybrid_native"][sl].astype(bool)
+    hyb_core = hyb_npz["c6_hybrid_iso"][sl].astype(bool)
+
+    fig = plt.figure(figsize=(13.0, 6.0), dpi=300, facecolor="white")
+
+    panels = [
+        (
+            1,
+            "(A) Expert Reference Standard",
+            "platelet-24-labels.tif (Y: 250–600, X: 200–550)",
+            {
+                "cell": gt_sub > 0,
+                "mito": gt_sub == 2,
+                "alpha": gt_sub == 3,
+                "ocs": gt_sub == 4,
+                "dg": (gt_sub == 5) | (gt_sub == 6),
+                "core": gt_sub == 6,
+            },
+        ),
+        (
+            2,
+            "(B) Combined Hybrid Model",
+            "nnU-Net (cell, OCS, α-granules) + nnInteractive (mito, dense)",
+            {
+                "cell": nn_sub > 0,
+                "mito": hyb_mito,
+                "alpha": nn_sub == 3,
+                "ocs": nn_sub == 4,
+                "dg": hyb_dg,
+                "core": hyb_core,
+            },
+        ),
+    ]
+
+    for col_idx, title, subtitle, mdict in panels:
+        ax = fig.add_subplot(1, 2, col_idx, projection="3d")
+        add_mesh(ax, mdict["cell"], color="#5DADE2", alpha=0.14, step_size=3)
+        add_mesh(ax, mdict["ocs"], color="#8E44AD", alpha=0.45, step_size=2)
+        add_mesh(ax, mdict["alpha"], color="#F4D03F", alpha=0.78, step_size=2)
+        add_mesh(ax, mdict["mito"], color="#27AE60", alpha=0.88, step_size=2)
+        add_mesh(ax, mdict["dg"], color="#E67E22", alpha=0.85, step_size=1)
+        add_mesh(ax, mdict["core"], color="#C0392B", alpha=0.95, step_size=1)
+        style_3d_axis(ax, gt_sub.shape, title, subtitle, elev=28, azim=-52)
+
+    legend_handles = [
+        Patch(facecolor="#5DADE2", alpha=0.4, label="Cytoplasm (Class 1)"),
+        Patch(facecolor="#27AE60", label="Mitochondria (Class 2)"),
+        Patch(facecolor="#F4D03F", label="α-granules (Class 3)"),
+        Patch(facecolor="#8E44AD", alpha=0.7, label="OCS (Class 4)"),
+        Patch(facecolor="#E67E22", label="Dense granules (5 ∪ 6)"),
+        Patch(facecolor="#C0392B", label="Dense cores (Class 6)"),
+    ]
+    fig.legend(handles=legend_handles, loc="lower center", ncol=6, frameon=True, facecolor="#F8F9FA", edgecolor="#D0D7DE", fontsize=8.5, bbox_to_anchor=(0.5, 0.015))
+    plt.subplots_adjust(left=0.03, right=0.98, top=0.90, bottom=0.11, wspace=0.10)
+    out_path = FIGURES_DIR / "Figure2_3D_Reconstruction_Clean.png"
+    fig.savefig(out_path, dpi=300, facecolor="white")
+    plt.close(fig)
+    print(f"[OK] Saved {out_path}")
+
+
+def generate_figure3_benchmark():
+    plt.rcParams.update({
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    })
+
+    classes = ["Cell /\ncytoplasm", "Mito-\nchondria", "α-\ngranules", "OCS", "Whole dense\ngranules", "Dense\ncores"]
+    x = np.arange(len(classes))
+
+    # Table 3: nnInteractive per-object mean DSC (top-3 per class on platelet-24)
+    c1_click = [8.1, 41.5, 66.9, 21.6, 47.7, 73.9]
+    c2_box = [76.5, 67.5, 72.6, 30.6, 84.0, 72.5]
+    c3_box2 = [80.9, 79.9, 85.1, 42.7, 88.8, 84.5]
+
+    # Table 4: Direct same-object comparison (largest object per class)
+    nn_same = [24.1, 71.0, 81.5, 83.4, 50.5, 60.8]
+    nni_same = [78.3, 86.7, 86.5, 43.4, 90.7, 87.6]
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=300, facecolor="white")
+
+    # Panel A: Prompt ablation
+    ax = axes[0]
+    w = 0.25
+    ax.bar(x - w, c1_click, width=w, color="#BDC3C7", label="1-Click")
+    ax.bar(x, c2_box, width=w, color="#5DADE2", label="2D Box")
+    ax.bar(x + w, c3_box2, width=w, color="#1F618D", label="2D Box + 2 Clicks")
+    ax.axhline(85.0, color="#7F8C8D", linestyle="--", linewidth=1.0, label="85% target")
+    ax.set_xticks(x)
+    ax.set_xticklabels(classes, fontsize=8.5)
+    ax.set_ylabel("Mean Per-Object 3D DSC (%)", fontsize=9.5, fontweight="bold")
+    ax.set_ylim(0, 102)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.set_title("(A) nnInteractive v1.0 Prompt Ablation\n(3 Largest Objects / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
+    ax.legend(fontsize=8, loc="upper left", ncol=2, frameon=True, facecolor="white")
+
+    # Panel B: Direct same-object comparison
+    ax = axes[1]
+    w2 = 0.34
+    b1 = ax.bar(x - w2 / 2, nn_same, width=w2, color="#7F8C8D", label="nnU-Net v2.8.1 (same object)")
+    b2 = ax.bar(x + w2 / 2, nni_same, width=w2, color="#27AE60", label="nnInteractive v1.0 (box + 2 clicks)")
+    for i in range(len(classes)):
+        diff = nni_same[i] - nn_same[i]
+        col = "#1E8449" if diff >= 0 else "#C0392B"
+        top = max(nn_same[i], nni_same[i]) + 2.0
+        ax.text(x[i], top, f"{diff:+.1f} pp", ha="center", va="bottom", fontsize=8.0, fontweight="bold", color=col)
+    ax.set_xticks(x)
+    ax.set_xticklabels(classes, fontsize=8.5)
+    ax.set_ylabel("Single-Object 3D DSC (%)", fontsize=9.5, fontweight="bold")
+    ax.set_ylim(0, 106)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.set_title("(B) Head-to-Head Same-Object Comparison\n(Largest Object / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
+    ax.legend(fontsize=8, loc="upper left", frameon=True, facecolor="white")
+
+    plt.tight_layout(w_pad=2.5)
+    out_path = FIGURES_DIR / "Figure3_Benchmark_Clean.png"
+    fig.savefig(out_path, dpi=300, facecolor="white")
+    plt.close(fig)
+    print(f"[OK] Saved {out_path}")
+
+
 if __name__ == "__main__":
+    generate_figure1_2d_overlay()
+    generate_figure2_3d_reconstruction()
+    generate_figure3_benchmark()
     generate_figure5_3d_comparison()
     generate_figure6_stats()
 
