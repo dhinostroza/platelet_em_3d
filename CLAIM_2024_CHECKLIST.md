@@ -30,7 +30,7 @@
 | 23 | Software libraries, frameworks, versions | Section 2.4, Code Availability | Python 3.11, PyTorch (MPS), nninteractive, nnU-Net v2.8.1, tifffile, scikit-image, scipy. |
 | 24 | Initialization of model parameters | Section 2.4 | Pretrained `MIC-DKFZ/nnInteractive` v1.0 weights (no fine-tuning); nnU-Net trained from scratch. |
 | 25 | Training details (epochs, stopping) | Section 2.4 | nnU-Net fold 0, 51 epochs, best EMA pseudo-Dice checkpoint (epoch 45). |
-| 26 | Model selection method | Section 2.4 | Highest internal validation EMA pseudo-Dice (87.39%). |
+| 26 | Model selection method | Section 2.4, Section 3.2 | Highest in-sample training-volume EMA pseudo-Dice (87.39%); `platelet-24` is the sole disjoint test volume. |
 | 27 | Ensembling techniques | Section 2.4, Section 4.3 | Single fold (fold 0) with mirroring TTA; 5-fold ensembling noted as limitation. |
 | 28 | Metrics of model performance | Section 2.5 | 3D DSC, IoU, volume, Marching Cubes surface area, sphericity, inference latency. |
 | 29 | Statistical measures of uncertainty | Section 2.5, Table 8 | 10,000-resample bootstrap 95% CIs and two-sided paired Wilcoxon signed-rank tests across all 75 compact organelles. |
@@ -43,7 +43,7 @@
 | 36 | Organelle distribution in reference standard | Section 3.5, Table 6 | Volume fractions and 3D object counts in `platelet-24` and `platelet-50`. |
 | 37 | Performance metrics on test partition | Sections 3.2–3.3, 3.7–3.8, Tables 2–4, 7–8 | Whole-volume (`nnU-Net` vs. click-free hybrid), per-object (`nnInteractive`), and all-object paired DSC. |
 | 38 | Downstream morphometric impact | Section 3.5, Section 3.7, Table 7 | Dense-granule volume recovery doubled from 29.6% (`nnU-Net`) to 61.3% (click-free hybrid). |
-| 39 | Failure analysis | Section 3.6 | Under-segmentation of dense granules (nnU-Net); branching OCS misses (nnInteractive). |
+| 39 | Failure analysis | Section 3.6, Figure 4 | Missed dense granules (3/5) and volumetric under-segmentation (nnU-Net); branching OCS over-segmentation (nnInteractive). |
 | 40 | Study limitations | Section 4.3 | Single donor, algorithmic (jittered) prompts, small $n=5$ for dense granules, single-fold `nnU-Net`, $5\times$ $Z$-anisotropy. |
 | 41 | Implications for practice / generalizability | Section 4.2, Section 4.4 | Hybrid interactive-supervised workflow; non-diagnostic scope; RadContour and dcmnorm outlook. |
 | 42 | Code and data availability | Declarations | Public dataset DOI included; code repository at https://github.com/dhinostroza/platelet_em_3d. |
