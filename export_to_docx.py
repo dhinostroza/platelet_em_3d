@@ -235,7 +235,7 @@ def convert_md_to_docx(md_path: Path, docx_path: Path, compact_tables: bool = Fa
                 p.paragraph_format.space_after = Pt(3)
                 p.paragraph_format.keep_with_next = True
                 run = p.add_run()
-                run.add_picture(str(img_file), width=Inches(6.4))
+                run.add_picture(str(img_file), width=Inches(5.6))
             i += 1
             continue
 
@@ -331,6 +331,11 @@ def main():
         BASE_DIR / "SCIENTIFIC_PUBLICATION_CLAIM2024.md",
         BASE_DIR / "SCIENTIFIC_PUBLICATION_CLAIM2024.docx",
         compact_tables=False,
+    )
+    convert_md_to_docx(
+        BASE_DIR / "SUPPLEMENTARY_MATERIAL.md",
+        BASE_DIR / "SUPPLEMENTARY_MATERIAL.docx",
+        compact_tables=True,
     )
     convert_md_to_docx(
         BASE_DIR / "CLAIM_2024_CHECKLIST.md",
