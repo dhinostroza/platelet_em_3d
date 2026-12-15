@@ -121,7 +121,7 @@ def generate_figure5_3d_comparison():
     adv_npz = np.load(RESULTS_DIR / "advanced_volumes.npz")
     nnunet_pred = np.load(NNUNET_PRED_PATH)
 
-    fig = plt.figure(figsize=(13.5, 8.2), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(13.5, 8.2), dpi=600, facecolor="white")
 
     configs = [
         {
@@ -226,7 +226,7 @@ def generate_figure5_3d_comparison():
     )
     plt.subplots_adjust(left=0.03, right=0.98, top=0.93, bottom=0.09, wspace=0.14, hspace=0.22)
     out_path = FIGURES_DIR / "Figure5_3D_Comparison_Clean.png"
-    fig.savefig(out_path, dpi=300, facecolor="white")
+    fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
 
@@ -242,7 +242,7 @@ def generate_figure6_stats():
         "axes.spines.right": False,
     })
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 5.2), dpi=300, facecolor="white")
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 5.2), dpi=600, facecolor="white")
 
     # --- Panel A: Experiment 1 Whole-Volume Click-Free Hybrid ---
     ax = axes[0]
@@ -366,7 +366,7 @@ def generate_figure6_stats():
 
     plt.tight_layout(w_pad=2.2)
     out_path = FIGURES_DIR / "Figure6_Hybrid_Stats_Jitter.png"
-    fig.savefig(out_path, dpi=300, facecolor="white")
+    fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
 
@@ -399,7 +399,7 @@ def generate_figure1_2d_overlay():
     d_box = dice_score(pred_box, gt) * 100.0
     d_ref = dice_score(pred_ref, gt) * 100.0
 
-    fig, axes = plt.subplots(1, 5, figsize=(16.0, 3.8), dpi=300, facecolor="white")
+    fig, axes = plt.subplots(1, 5, figsize=(16.0, 3.8), dpi=600, facecolor="white")
     panels = [
         ("(A) Original SBF-SEM\n+ Prompts (Z = 10)", None, None),
         ("(B) Expert Reference\n(3D Ground Truth)", gt[z_slice, y0:y1, x0:x1], "#2ECC71"),
@@ -450,7 +450,7 @@ def generate_figure1_2d_overlay():
     fig.legend(handles=legend_handles, loc="lower center", ncol=5, frameon=True, facecolor="#F8F9FA", edgecolor="#D0D7DE", fontsize=8.5, bbox_to_anchor=(0.5, 0.01))
     plt.subplots_adjust(left=0.015, right=0.985, top=0.84, bottom=0.14, wspace=0.06)
     out_path = FIGURES_DIR / "Figure1_2D_Overlay_Clean.png"
-    fig.savefig(out_path, dpi=300, facecolor="white")
+    fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
 
@@ -470,7 +470,7 @@ def generate_figure2_3d_reconstruction():
     hyb_dg = hyb_npz["c5_hybrid_native"][sl].astype(bool)
     hyb_core = hyb_npz["c6_hybrid_iso"][sl].astype(bool)
 
-    fig = plt.figure(figsize=(13.0, 6.0), dpi=300, facecolor="white")
+    fig = plt.figure(figsize=(13.0, 6.0), dpi=600, facecolor="white")
 
     panels = [
         (
@@ -522,7 +522,7 @@ def generate_figure2_3d_reconstruction():
     fig.legend(handles=legend_handles, loc="lower center", ncol=6, frameon=True, facecolor="#F8F9FA", edgecolor="#D0D7DE", fontsize=8.5, bbox_to_anchor=(0.5, 0.015))
     plt.subplots_adjust(left=0.03, right=0.98, top=0.90, bottom=0.11, wspace=0.10)
     out_path = FIGURES_DIR / "Figure2_3D_Reconstruction_Clean.png"
-    fig.savefig(out_path, dpi=300, facecolor="white")
+    fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
 
@@ -547,7 +547,7 @@ def generate_figure3_benchmark():
     nn_same = [24.1, 71.0, 81.5, 83.4, 50.5, 60.8]
     nni_same = [78.3, 86.7, 86.5, 43.4, 90.7, 87.6]
 
-    fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=300, facecolor="white")
+    fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=600, facecolor="white")
 
     # Panel A: Prompt ablation
     ax = axes[0]
@@ -584,7 +584,7 @@ def generate_figure3_benchmark():
 
     plt.tight_layout(w_pad=2.5)
     out_path = FIGURES_DIR / "Figure3_Benchmark_Clean.png"
-    fig.savefig(out_path, dpi=300, facecolor="white")
+    fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
 

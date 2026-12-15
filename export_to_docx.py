@@ -201,11 +201,14 @@ def convert_md_to_docx(md_path: Path, docx_path: Path, compact_tables: bool = Fa
             i += 1
             continue
         if line.startswith("## "):
+            heading_text = clean_latex_math(line[3:].strip())
+            if heading_text in ("Tables", "Figures"):
+                doc.add_page_break()
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(14)
             p.paragraph_format.space_after = Pt(6)
             p.paragraph_format.keep_with_next = True
-            r = p.add_run(clean_latex_math(line[3:].strip()))
+            r = p.add_run(heading_text)
             r.bold = True
             r.font.size = Pt(13)
             r.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
