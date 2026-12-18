@@ -5,8 +5,15 @@
       "id": "nnInteractive_v1.0",
       "display_name": "nnInteractive v1.0",
       "path": "nnInteractive_v1.0",
-      "default": true,
+      "default": false,
       "description": "Original nnInteractive v1 model checkpoint"
+    },
+    {
+      "id": "nnInteractive_v2.1",
+      "display_name": "nnInteractive v2.1",
+      "path": "nnInteractive_v2.1",
+      "default": true,
+      "description": "nnInteractive v2.1 model checkpoint (MIC-DKFZ/nnInteractive commit 00e3c218)"
     }
   ]
 }

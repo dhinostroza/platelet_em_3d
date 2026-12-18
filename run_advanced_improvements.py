@@ -45,10 +45,11 @@ if "--only-topology" not in sys.argv:
 else:
     nnInteractiveInferenceSession = None  # only used in type hints
     DATA_DIR = Path(
-        "/Users/dhinostroza/Desktop/Clientes/2026-09-29 Hematología/"
-        "2026-10-30 Clase 8 Segment/platelets/Plaquetas_microsc_electr/data"
+        "/Users/dhinostroza/Desktop/Clientes/2026-08-26 U Indoamérica/"
+        "2026-09-29 Clases Hematología/2026-10-30 Clase 8 Segment/"
+        "Plaquetas_microsc_electr/data"
     )
-    RESULTS_DIR = Path("/Users/dhinostroza/.gemini/antigravity/scratch/hemato_segmentacion_3d") / "results"
+    RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
     def compute_dice_iou(pred: np.ndarray, gt: np.ndarray) -> tuple[float, float]:
         p, g = pred.astype(bool), gt.astype(bool)
@@ -190,7 +191,7 @@ def evaluate_orthogonal_and_scribble(
     bbox_xz, y_best = get_coronal_xz_bbox(gt_mask, pad_z=1, pad_x=2)
 
     t0 = time.perf_counter()
-    session.add_bbox_interaction(bbox_xy, include_interaction=True, run_prediction=False)
+    session.add_bbox_interaction(bbox_xy, include_interaction=True, run_prediction=True)
     session.add_bbox_interaction(bbox_xz, include_interaction=True, run_prediction=True)
     t_ortho = time.perf_counter() - t0
     pred_ortho = (target_buffer.numpy() > 0).copy()
@@ -254,7 +255,7 @@ def evaluate_zero_click_nnunet_hybrid(
 
     session.reset_interactions()
     t0 = time.perf_counter()
-    session.add_bbox_interaction(auto_bbox_xy, include_interaction=True, run_prediction=False)
+    session.add_bbox_interaction(auto_bbox_xy, include_interaction=True, run_prediction=True)
     session.add_point_interaction(auto_pt, include_interaction=True, run_prediction=True)
     t_hyb = time.perf_counter() - t0
     pred_hyb = (target_buffer.numpy() > 0).copy()

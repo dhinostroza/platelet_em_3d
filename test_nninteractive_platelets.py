@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Benchmark & Visual Evaluation of MIC-DKFZ/nnInteractive (v1.0) on
+Benchmark & Visual Evaluation of MIC-DKFZ/nnInteractive (v2.1) on
 3D SBF-SEM Human Platelet Electron Microscopy Volumes (platelet-24.tif).
 
 Runs on Apple Silicon GPU (MPS) with PYTORCH_ENABLE_MPS_FALLBACK=1 and evaluates:
@@ -30,12 +30,14 @@ from skimage.segmentation import watershed
 from nnInteractive.inference.inference_session import nnInteractiveInferenceSession
 
 # Paths
-DATA_DIR = Path(
-    "/Users/dhinostroza/Desktop/Clientes/2026-09-29 Hematología/"
-    "2026-10-30 Clase 8 Segment/platelets/Plaquetas_microsc_electr/data"
+PROJECT_DIR = Path(
+    "/Users/dhinostroza/Desktop/Clientes/2026-08-26 U Indoamérica/"
+    "2026-09-29 Clases Hematología/2026-10-30 Clase 8 Segment/"
+    "Plaquetas_microsc_electr"
 )
-WORKSPACE_DIR = Path("/Users/dhinostroza/.gemini/antigravity/scratch/hemato_segmentacion_3d")
-MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v1.0"
+DATA_DIR = PROJECT_DIR / "data"
+WORKSPACE_DIR = Path(__file__).resolve().parent
+MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v2.1"
 RESULTS_DIR = WORKSPACE_DIR / "results"
 
 CLASS_INFO = {
@@ -481,8 +483,10 @@ def main():
     t_init = time.perf_counter() - t_init_start
     print(f"Model loaded in {t_init:.2f} s (Patch size: {session.configuration_manager.patch_size})")
 
-    # 1. platelet-24.tif (if not already cached)
-    if not (RESULTS_DIR / "benchmark_volumes.npz").exists() or not (RESULTS_DIR / "metrics_summary.json").exists():
+    # 1. platelet-24.tif (re-run when --force is passed or results are missing)
+    import sys
+    force = "--force" in sys.argv
+    if force or not (RESULTS_DIR / "benchmark_volumes.npz").exists() or not (RESULTS_DIR / "metrics_summary.json").exists():
         run_labeled_volume_benchmark(
             session,
             img_name="platelet-24.tif",

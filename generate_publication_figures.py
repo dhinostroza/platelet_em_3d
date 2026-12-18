@@ -201,7 +201,7 @@ def generate_figure5_3d_comparison():
         style_3d_axis(
             ax3,
             gt_c.shape,
-            f"({p3}) nnInteractive v1.0",
+            f"({p3}) nnInteractive v2.1",
             f"DSC = {d_nni:.1f}%  |  Vol = {vol_nni:.4f} µm³",
             elev=cfg["elev"],
             azim=cfg["azim"],
@@ -259,10 +259,11 @@ def generate_figure6_stats():
     b2 = ax.bar(x, nat_vals, width=w, color="#2980B9", label="Click-free hybrid (native)")
     b3 = ax.bar(x + w, iso_vals, width=w, color="#1ABC9C", label="Click-free hybrid (5× iso Z)")
 
-    gains = ["+22.7 pp", "+18.4 pp", "+5.2 pp", "−11.9 pp"]
-    for i, g in enumerate(gains):
+    for i in range(len(cids)):
+        diff = max(nat_vals[i], iso_vals[i]) - nn_vals[i]
+        g = f"+{diff:.1f} pp" if diff >= 0 else f"−{abs(diff):.1f} pp"
         top_y = max(nn_vals[i], nat_vals[i], iso_vals[i]) + 2.2
-        col = "#1E8449" if g.startswith("+") else "#C0392B"
+        col = "#1E8449" if diff >= 0 else "#C0392B"
         ax.text(x[i], top_y, g, ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=col)
 
     ax.set_xticks(x)
@@ -278,12 +279,19 @@ def generate_figure6_stats():
     exp2 = data["experiment_2_expanded_per_object_stats"]
     cids2 = ["5", "6", "2", "3"]
     labels2 = ["Dense gran.\n(n = 5)", "Dense cores\n(n = 5)", "Mitochondria\n(n = 18)", "α-granules\n(n = 47)"]
-    p_labels = [
-        "p = 0.0625\n(5/5 wins)",
-        "p = 0.125",
-        r"$p = 1.5 \times 10^{-5}$" + "\n***",
-        r"$p = 1.0 \times 10^{-9}$" + "\n***",
-    ]
+    p_labels = []
+    for c in cids2:
+        p = exp2[c]["wilcoxon_p"]
+        n_obj = exp2[c]["n_objects"]
+        wins = sum(1 for a, b in zip(exp2[c]["per_object_nni_box2"], exp2[c]["per_object_nnunet"]) if a > b)
+        if p < 1e-4:
+            exp_val = int(np.floor(np.log10(p)))
+            mant = p / (10 ** exp_val)
+            p_labels.append(rf"$p = {mant:.1f} \times 10^{{{exp_val}}}$" + "\n***")
+        elif n_obj == 5 and wins == 5:
+            p_labels.append(f"p = {p:.4f}\n(5/5 wins)")
+        else:
+            p_labels.append(f"p = {p:.4g}")
 
     rng = np.random.default_rng(7)
     positions_nn = np.arange(len(cids2)) - 0.18
@@ -331,7 +339,7 @@ def generate_figure6_stats():
     ax.legend(
         handles=[
             Patch(facecolor="#BDC3C7", edgecolor="#5D6D7E", label="nnU-Net v2.8.1"),
-            Patch(facecolor="#58D68D", edgecolor="#1E8449", label="nnInteractive (box + 2 clicks)"),
+            Patch(facecolor="#58D68D", edgecolor="#1E8449", label="nnInteractive v2.1 (box + 2 clicks)"),
         ],
         fontsize=7.8,
         loc="lower right",
@@ -538,14 +546,20 @@ def generate_figure3_benchmark():
     classes = ["Cell /\ncytoplasm", "Mito-\nchondria", "α-\ngranules", "OCS", "Whole dense\ngranules", "Dense\ncores"]
     x = np.arange(len(classes))
 
+    with open(RESULTS_DIR / "metrics_summary.json", "r", encoding="utf-8") as f:
+        m_sum = json.load(f)["classes"]
+    with open(RESULTS_DIR / "advanced_improvements.json", "r", encoding="utf-8") as f:
+        adv_sum = json.load(f)["classes"]
+
+    cids_all = ["1", "2", "3", "4", "5", "6"]
     # Table 3: nnInteractive per-object mean DSC (top-3 per class on platelet-24)
-    c1_click = [8.1, 41.5, 66.9, 21.6, 47.7, 73.9]
-    c2_box = [76.5, 67.5, 72.6, 30.6, 84.0, 72.5]
-    c3_box2 = [80.9, 79.9, 85.1, 42.7, 88.8, 84.5]
+    c1_click = [round(m_sum[c]["mean_dice_1click"] * 100.0, 1) for c in cids_all]
+    c2_box = [round(m_sum[c]["mean_dice_bbox2d"] * 100.0, 1) for c in cids_all]
+    c3_box2 = [round(m_sum[c]["mean_dice_bbox_plus_2clicks"] * 100.0, 1) for c in cids_all]
 
     # Table 4: Direct same-object comparison (largest object per class)
-    nn_same = [24.1, 71.0, 81.5, 83.4, 50.5, 60.8]
-    nni_same = [78.3, 86.7, 86.5, 43.4, 90.7, 87.6]
+    nn_same = [round(adv_sum[c]["nnunet_raw_dice"] * 100.0, 1) for c in cids_all]
+    nni_same = [round(adv_sum[c]["baseline_bbox_plus_2clicks_dice"] * 100.0, 1) for c in cids_all]
 
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=600, facecolor="white")
 
@@ -561,14 +575,14 @@ def generate_figure3_benchmark():
     ax.set_ylabel("Mean Per-Object 3D DSC (%)", fontsize=9.5, fontweight="bold")
     ax.set_ylim(0, 102)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_title("(A) nnInteractive v1.0 Prompt Ablation\n(3 Largest Objects / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
+    ax.set_title("(A) nnInteractive v2.1 Prompt Ablation\n(3 Largest Objects / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
     ax.legend(fontsize=8, loc="upper left", ncol=2, frameon=True, facecolor="white")
 
     # Panel B: Direct same-object comparison
     ax = axes[1]
     w2 = 0.34
     b1 = ax.bar(x - w2 / 2, nn_same, width=w2, color="#7F8C8D", label="nnU-Net v2.8.1 (same object)")
-    b2 = ax.bar(x + w2 / 2, nni_same, width=w2, color="#27AE60", label="nnInteractive v1.0 (box + 2 clicks)")
+    b2 = ax.bar(x + w2 / 2, nni_same, width=w2, color="#27AE60", label="nnInteractive v2.1 (box + 2 clicks)")
     for i in range(len(classes)):
         diff = nni_same[i] - nn_same[i]
         col = "#1E8449" if diff >= 0 else "#C0392B"

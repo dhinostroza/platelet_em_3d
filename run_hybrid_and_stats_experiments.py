@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Sequential Experiments 1, 2, and 3 for platelet_em_3d (platelet-24.tif):
-  1. Whole-Volume Automated Click-Free Hybrid Pipeline (nnU-Net v2.8.1 seeds -> nnInteractive v1.0)
+  1. Whole-Volume Automated Click-Free Hybrid Pipeline (nnU-Net v2.8.1 seeds -> nnInteractive v2.1)
      comparing nnU-Net alone vs. Hybrid (native) vs. Hybrid (5x isotropic Z) on full-volume DSC & volume recovery.
   2. Expanded Per-Object Evaluation across ALL compact organelle objects in platelet-24.tif
      with 95% bootstrap CIs and paired Wilcoxon signed-rank tests (nnInteractive vs. nnU-Net).
@@ -18,6 +18,7 @@ import os
 
 os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
 
+import argparse
 import json
 import time
 from pathlib import Path
@@ -38,7 +39,7 @@ PROJECT_DIR = Path(
 DATA_DIR = PROJECT_DIR / "data"
 NNUNET_EVAL_DIR = PROJECT_DIR / "eval_results"
 WORKSPACE_DIR = Path(__file__).resolve().parent
-MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v1.0"
+MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v2.1"
 RESULTS_DIR = WORKSPACE_DIR / "results"
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -114,9 +115,9 @@ def get_class_mask(vol: np.ndarray, class_id: int) -> np.ndarray:
     return vol == class_id
 
 
-def init_session() -> nnInteractiveInferenceSession:
+def init_session(model_dir: Path = MODEL_DIR) -> nnInteractiveInferenceSession:
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
-    print(f"[INFO] Initializing nnInteractive v1.0 on device={device} from {MODEL_DIR}")
+    print(f"[INFO] Initializing {model_dir.name} on device={device} from {model_dir}")
     session = nnInteractiveInferenceSession(
         device=device,
         use_torch_compile=False,
@@ -125,7 +126,7 @@ def init_session() -> nnInteractiveInferenceSession:
         do_autozoom=True,
         enable_undo=False,
     )
-    session.initialize_from_trained_model_folder(str(MODEL_DIR))
+    session.initialize_from_trained_model_folder(str(model_dir))
     return session
 
 
@@ -137,7 +138,7 @@ def refine_seed_native(
     session.reset_interactions()
     bbox, _ = get_max_slice_2d_bbox(seed_mask, pad=2)
     pt = get_interior_point(seed_mask)
-    session.add_bbox_interaction(bbox, include_interaction=True, run_prediction=False)
+    session.add_bbox_interaction(bbox, include_interaction=True, run_prediction=True)
     session.add_point_interaction(pt, include_interaction=True, run_prediction=True)
     pred = (target_buffer.numpy() > 0).copy()
     # Keep only component(s) overlapping the seed to prevent runaway leakage
@@ -174,7 +175,7 @@ def refine_seed_5x_iso(
 
     bbox_iso, _ = get_max_slice_2d_bbox(crop_seed_iso, pad=2)
     pt_iso = get_interior_point(crop_seed_iso)
-    session.add_bbox_interaction(bbox_iso, include_interaction=True, run_prediction=False)
+    session.add_bbox_interaction(bbox_iso, include_interaction=True, run_prediction=True)
     session.add_point_interaction(pt_iso, include_interaction=True, run_prediction=True)
     pred_iso = (iso_buf.numpy() > 0).copy()
 
@@ -545,33 +546,62 @@ def run_experiment_3_prompt_jitter(
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Run Experiments 1-3 for platelet_em_3d")
+    parser.add_argument(
+        "--model",
+        default="nnInteractive_v2.1",
+        help="Model folder name under models/models/ (e.g. nnInteractive_v1.0 or nnInteractive_v2.1)",
+    )
+    parser.add_argument(
+        "--out-suffix",
+        default="",
+        help="Optional suffix for output files (e.g. _v2.0 -> hybrid_and_stats_results_v2.0.json)",
+    )
+    parser.add_argument(
+        "--only-exp1",
+        action="store_true",
+        help="Re-run only Experiment 1 and update the existing output JSON/NPZ (preserving Exp 2 & 3).",
+    )
+    args = parser.parse_args()
+
+    model_dir = WORKSPACE_DIR / "models" / "models" / args.model
     t_all = time.perf_counter()
     img_vol = tifffile.imread(str(DATA_DIR / "platelet-24.tif"))
     lbl_vol = tifffile.imread(str(DATA_DIR / "platelet-24-labels.tif"))
     nnunet_pred = np.load(str(NNUNET_EVAL_DIR / "pred_platelet24_tta.npy"))
     print(f"[INFO] Loaded platelet-24: img={img_vol.shape}, lbl={lbl_vol.shape}, nnunet={nnunet_pred.shape}")
 
-    session = init_session()
+    session = init_session(model_dir)
+
+    suffix = args.out_suffix
+    json_path = RESULTS_DIR / f"hybrid_and_stats_results{suffix}.json"
+    npz_path = RESULTS_DIR / f"hybrid_platelet24_pred{suffix}.npz"
 
     exp1, saved_masks = run_experiment_1_whole_volume_hybrid(session, img_vol, lbl_vol, nnunet_pred)
-    exp2 = run_experiment_2_expanded_per_object_stats(session, img_vol, lbl_vol, nnunet_pred)
-    exp3 = run_experiment_3_prompt_jitter(session, img_vol, lbl_vol, n_trials=5)
 
-    out = {
-        "experiment_1_whole_volume_hybrid": exp1,
-        "experiment_2_expanded_per_object_stats": exp2,
-        "experiment_3_prompt_jitter": exp3,
-        "total_runtime_s": round(time.perf_counter() - t_all, 2),
-    }
+    if args.only_exp1 and json_path.exists():
+        with open(json_path, "r", encoding="utf-8") as f:
+            out = json.load(f)
+        out["model"] = args.model
+        out["experiment_1_whole_volume_hybrid"] = exp1
+        out["exp1_rerun_runtime_s"] = round(time.perf_counter() - t_all, 2)
+    else:
+        exp2 = run_experiment_2_expanded_per_object_stats(session, img_vol, lbl_vol, nnunet_pred)
+        exp3 = run_experiment_3_prompt_jitter(session, img_vol, lbl_vol, n_trials=5)
+        out = {
+            "model": args.model,
+            "experiment_1_whole_volume_hybrid": exp1,
+            "experiment_2_expanded_per_object_stats": exp2,
+            "experiment_3_prompt_jitter": exp3,
+            "total_runtime_s": round(time.perf_counter() - t_all, 2),
+        }
 
-    json_path = RESULTS_DIR / "hybrid_and_stats_results.json"
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2)
 
-    npz_path = RESULTS_DIR / "hybrid_platelet24_pred.npz"
     np.savez_compressed(npz_path, **saved_masks)
 
-    print(f"\n[DONE] All 3 experiments finished in {out['total_runtime_s']:.1f} s.")
+    print(f"\n[DONE] Finished in {time.perf_counter() - t_all:.1f} s.")
     print(f"       JSON: {json_path}")
     print(f"       NPZ:  {npz_path}")
 

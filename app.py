@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Interactive 3D Volumetric & Mesh Dashboard for MIC-DKFZ/nnInteractive (v1.0)
+Interactive 3D Volumetric & Mesh Dashboard for MIC-DKFZ/nnInteractive (v2.1)
 across the entire Human Platelet SBF-SEM Dataset (English & Spanish):
   - platelet-24.tif (24 x 800 x 800 unseen test volume)
   - platelet-50.tif (50 x 800 x 800 50-slice volume)
@@ -44,7 +44,7 @@ PROJECT_DIR = Path(
 DATA_DIR = PROJECT_DIR / "data"
 NNUNET_EVAL_DIR = PROJECT_DIR / "eval_results"
 WORKSPACE_DIR = Path(__file__).resolve().parent
-MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v1.0"
+MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v2.1"
 RESULTS_DIR = WORKSPACE_DIR / "results"
 
 # Physical voxel spacing in nanometers (Z, Y, X): 10 nm in XY and 50 nm in Z
@@ -1245,7 +1245,7 @@ def main(default_lang: str = "en"):
                     st.plotly_chart(fig_mid3d, width="stretch", theme=None, key="p3d_nnunet")
 
                 with col3d_3:
-                    st.markdown(tr(lang, "#### 3. nnInteractive v1.0 (Optimized 3D)", "#### 3. nnInteractive v1.0 (caja 2D + 2 clics)"))
+                    st.markdown(tr(lang, "#### 3. nnInteractive v2.1 (Optimized 3D)", "#### 3. nnInteractive v2.1 (caja 2D + 2 clics)"))
                     gain_vs_mid = active_dice - mid_dice
                     st.metric(
                         tr(lang, "3D Dice with nnInteractive", "Dice 3D con nnInteractive"),
@@ -1260,7 +1260,7 @@ def main(default_lang: str = "en"):
                         gt_crop,
                         active_pred_crop,
                         pred_color="#e056fd",
-                        pred_label="nnInteractive v1.0 (3D)",
+                        pred_label="nnInteractive v2.1 (3D)",
                         show_gt_wireframe=show_gt_ghost,
                         error_mode_3d=error_mode_3d,
                         em_crop=em_crop,
@@ -1302,7 +1302,7 @@ def main(default_lang: str = "en"):
                                 "3D Dice (%)": round(mid_dice, 1),
                             },
                             {
-                                col_method: "nnInteractive v1.0 (3D)",
+                                col_method: "nnInteractive v2.1 (3D)",
                                 col_vox: morph_nni["voxels"],
                                 col_vol: round(morph_nni["volume_um3"], 5),
                                 col_area: round(morph_nni["area_um2"], 3),
