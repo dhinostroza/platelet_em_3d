@@ -42,6 +42,7 @@ def clean_latex_math(text: str) -> str:
             (r"\text{vox}", "vox"),
             (r"\mu\text{m}^3", "μm³"),
             (r"\mu\text{m}", "μm"),
+            (r"\mu", "μ"),
             (r"\alpha", "α"),
             (r"\delta", "δ"),
             (r"\Psi", "Ψ"),

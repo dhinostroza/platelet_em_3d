@@ -201,7 +201,7 @@ def generate_figure5_3d_comparison():
         style_3d_axis(
             ax3,
             gt_c.shape,
-            f"({p3}) nnInteractive v2.1",
+            f"({p3}) nnInteractive v1.0",
             f"DSC = {d_nni:.1f}%  |  Vol = {vol_nni:.4f} µm³",
             elev=cfg["elev"],
             azim=cfg["azim"],
@@ -284,12 +284,12 @@ def generate_figure6_stats():
         p = exp2[c]["wilcoxon_p"]
         n_obj = exp2[c]["n_objects"]
         wins = sum(1 for a, b in zip(exp2[c]["per_object_nni_box2"], exp2[c]["per_object_nnunet"]) if a > b)
-        if p < 1e-4:
+        if n_obj <= 5:
+            p_labels.append(f"{wins}/{n_obj} wins\n(descriptive)")
+        elif p < 1e-4:
             exp_val = int(np.floor(np.log10(p)))
             mant = p / (10 ** exp_val)
             p_labels.append(rf"$p = {mant:.1f} \times 10^{{{exp_val}}}$" + "\n***")
-        elif n_obj == 5 and wins == 5:
-            p_labels.append(f"p = {p:.4f}\n(5/5 wins)")
         else:
             p_labels.append(f"p = {p:.4g}")
 
@@ -339,7 +339,7 @@ def generate_figure6_stats():
     ax.legend(
         handles=[
             Patch(facecolor="#BDC3C7", edgecolor="#5D6D7E", label="nnU-Net v2.8.1"),
-            Patch(facecolor="#58D68D", edgecolor="#1E8449", label="nnInteractive v2.1 (box + 2 clicks)"),
+            Patch(facecolor="#58D68D", edgecolor="#1E8449", label="nnInteractive v1.0 (box + 2 clicks)"),
         ],
         fontsize=7.8,
         loc="lower right",
@@ -347,9 +347,16 @@ def generate_figure6_stats():
         facecolor="white",
     )
 
-    # --- Panel C: Experiment 3 Prompt-Jitter Robustness ---
+    # --- Panel C: Experiment 3 Prompt-Jitter Robustness (20 trials/object) ---
     ax = axes[2]
-    exp3 = data["experiment_3_prompt_jitter"]
+    r2_path = RESULTS_DIR / "reviewer2_phase1_metrics.json"
+    if r2_path.exists():
+        with open(r2_path, "r", encoding="utf-8") as f:
+            exp3 = json.load(f)["prompt_jitter_20_trials"]
+        trial_lbl = "20 Trials / Object"
+    else:
+        exp3 = data["experiment_3_prompt_jitter"]
+        trial_lbl = "5 Trials / Object"
     xs = [0, 1, 2]
     x_labels = ["Clean\nprompt", "±10% box\n+ ±3 px click", "±15% box\n+ ±3 px click"]
     series = [
@@ -369,7 +376,7 @@ def generate_figure6_stats():
     ax.set_ylabel("Per-Object 3D DSC (%, Mean ± SD)", fontsize=9.5, fontweight="bold")
     ax.set_ylim(30, 100)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_title("(C) Monte Carlo Prompt-Jitter\nRobustness (5 Trials / Object)", fontsize=10, fontweight="bold", pad=8)
+    ax.set_title(f"(C) Monte Carlo Prompt-Jitter\nRobustness ({trial_lbl})", fontsize=10, fontweight="bold", pad=8)
     ax.legend(fontsize=7.8, loc="lower left", frameon=True, facecolor="white")
 
     plt.tight_layout(w_pad=2.2)
@@ -575,14 +582,14 @@ def generate_figure3_benchmark():
     ax.set_ylabel("Mean Per-Object 3D DSC (%)", fontsize=9.5, fontweight="bold")
     ax.set_ylim(0, 102)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_title("(A) nnInteractive v2.1 Prompt Ablation\n(3 Largest Objects / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
+    ax.set_title("(A) nnInteractive v1.0 Prompt Ablation\n(3 Largest Objects / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
     ax.legend(fontsize=8, loc="upper left", ncol=2, frameon=True, facecolor="white")
 
     # Panel B: Direct same-object comparison
     ax = axes[1]
     w2 = 0.34
     b1 = ax.bar(x - w2 / 2, nn_same, width=w2, color="#7F8C8D", label="nnU-Net v2.8.1 (same object)")
-    b2 = ax.bar(x + w2 / 2, nni_same, width=w2, color="#27AE60", label="nnInteractive v2.1 (box + 2 clicks)")
+    b2 = ax.bar(x + w2 / 2, nni_same, width=w2, color="#27AE60", label="nnInteractive v1.0 (box + 2 clicks)")
     for i in range(len(classes)):
         diff = nni_same[i] - nn_same[i]
         col = "#1E8449" if diff >= 0 else "#C0392B"
@@ -603,10 +610,54 @@ def generate_figure3_benchmark():
     print(f"[OK] Saved {out_path}")
 
 
+def generate_figure_s2_interaction_curve():
+    r2_path = RESULTS_DIR / "reviewer2_phase1_metrics.json"
+    if not r2_path.exists():
+        return
+    with open(r2_path, "r", encoding="utf-8") as f:
+        curve = json.load(f)["interaction_curve_1_to_10_clicks"]
+
+    plt.rcParams.update({
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"],
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    })
+
+    fig, ax = plt.subplots(figsize=(7.5, 4.6), dpi=600, facecolor="white")
+    xs = [0, 1, 2, 3, 5, 8, 10]
+    series = [
+        ("5", "Whole dense granules (n = 3)", "#E67E22", "o"),
+        ("2", "Mitochondria (n = 3)", "#27AE60", "s"),
+        ("6", "Dense granule cores (n = 3)", "#C0392B", "^"),
+        ("3", "α-granules, unsplit clusters (n = 3)", "#2980B9", "D"),
+    ]
+    for cid, lbl, col, mk in series:
+        r = curve[cid]
+        means = [r["mean_dsc_by_clicks"][str(k)] * 100.0 for k in xs]
+        sds = [r["sd_dsc_by_clicks"][str(k)] * 100.0 for k in xs]
+        ax.errorbar(xs, means, yerr=sds, marker=mk, linewidth=2.0, markersize=6, capsize=3.5, color=col, label=lbl)
+
+    ax.set_xticks(xs)
+    ax.set_xticklabels(["Box"] + [f"+{k}" for k in xs[1:]], fontsize=9)
+    ax.set_xlabel("Interactive Prompts (2D Bounding Box + Corrective 3D Clicks)", fontsize=9.5, fontweight="bold")
+    ax.set_ylabel("Mean Per-Object 3D DSC (%, Mean ± SD)", fontsize=9.5, fontweight="bold")
+    ax.set_ylim(35, 98)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.set_title("nnInteractive v1.0 Interaction Curve (platelet-24.tif)", fontsize=10.5, fontweight="bold", pad=8)
+    ax.legend(fontsize=8.5, loc="lower right", frameon=True, facecolor="white")
+    plt.tight_layout()
+    out_path = FIGURES_DIR / "FigureS2_Interaction_Curve.png"
+    fig.savefig(out_path, dpi=600, facecolor="white")
+    plt.close(fig)
+    print(f"[OK] Saved {out_path}")
+
+
 if __name__ == "__main__":
     generate_figure1_2d_overlay()
     generate_figure2_3d_reconstruction()
     generate_figure3_benchmark()
     generate_figure5_3d_comparison()
     generate_figure6_stats()
+    generate_figure_s2_interaction_curve()
 
