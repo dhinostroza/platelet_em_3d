@@ -14,3 +14,5 @@ build/
 *.log
 models/models/nnInteractive_v1.0/fold_0/checkpoint_final.pth
 models/models/nnInteractive_v2.1/fold_0/checkpoint_final.pth
+nnUNet_work/
+models/models/micro_sam_vit_b_em_organelles/
