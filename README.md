@@ -128,7 +128,7 @@ The trained nnU-Net weights are not included, for either ResEncM or the isotropi
 
 ## Licenses
 
-No license has been chosen yet for the code in this repository. The nnInteractive files in `models/` carry their own CC BY-NC-SA 4.0 license. The dataset belongs to its original authors.
+The code in this repository is available under the [MIT License](LICENSE). That license does not cover the dataset or the nnInteractive files. The nnInteractive files in `models/` carry their own CC BY-NC-SA 4.0 license. The dataset belongs to its original authors.
 
 ## Citation
 
