@@ -69,7 +69,7 @@ Labels are in `platelet-50-labels.tif` and `platelet-24-labels.tif`. Voxels are 
 | `results/same_rule_hybrid.json` | Same-rule comparison shown above |
 | `eval_results/pred_platelet24_tta.npy` | Isotropic ablation's prediction for the test volume |
 | `models/` | nnInteractive configuration files, without weights |
-| `figures/` | Figures from earlier drafts; numbering may differ from the submitted manuscript |
+| `figures/` | Figures of the submitted manuscript: `Figure1_2D_Overlay_Clean`, `Figure2_3D_Reconstruction_Clean`, `Figure3_Benchmark_Clean`, `Figure4_3D_Comparison_Clean`, `Figure5_Hybrid_Stats_Jitter`, `FigureS1_Interaction_Curve` and `Graphical_Abstract_iScience`. Any other file there is from an earlier draft |
 | `versiones/`, `CORRECCIONES_2026-10-29.md` | Earlier versions and a log of corrections |
 
 ### Scripts
