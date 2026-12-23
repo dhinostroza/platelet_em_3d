@@ -1,0 +1,26 @@
+{
+  "trainer": "nnUNetTrainer_250epochs",
+  "fold": 0,
+  "per_class_dice": {
+    "0": 0.957,
+    "1": 0.9282,
+    "2": 0.6422,
+    "3": 0.683,
+    "4": 0.8218,
+    "5": 0.771,
+    "6": 0.7757
+  },
+  "per_class_iou": {
+    "0": 0.9175,
+    "1": 0.866,
+    "2": 0.473,
+    "3": 0.5185,
+    "4": 0.6976,
+    "5": 0.6273,
+    "6": 0.6337
+  },
+  "whole_dense_granule_5u6_dice": 0.8192,
+  "whole_dense_granule_5u6_iou": 0.6938,
+  "miou_org_2_to_6": 0.59,
+  "binary_cell_miou": 0.9262
+}

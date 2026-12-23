@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Interactive 3D Volumetric & Mesh Dashboard for MIC-DKFZ/nnInteractive (v2.1)
+Interactive 3D Volumetric & Mesh Dashboard for MIC-DKFZ/nnInteractive
+(saved benchmarks: v1.0, the primary analysis; live prompting: v2.1)
 across the entire Human Platelet SBF-SEM Dataset (English & Spanish):
   - platelet-24.tif (24 x 800 x 800 unseen test volume)
   - platelet-50.tif (50 x 800 x 800 50-slice volume)
@@ -21,7 +22,10 @@ import os
 
 os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
 
+import contextlib
+import io
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -42,7 +46,6 @@ PROJECT_DIR = Path(
     "Plaquetas_microsc_electr"
 )
 DATA_DIR = PROJECT_DIR / "data"
-NNUNET_EVAL_DIR = PROJECT_DIR / "eval_results"
 WORKSPACE_DIR = Path(__file__).resolve().parent
 MODEL_DIR = WORKSPACE_DIR / "models" / "models" / "nnInteractive_v2.1"
 RESULTS_DIR = WORKSPACE_DIR / "results"
@@ -99,16 +102,17 @@ CLASS_COLORS_HEX = {
     6: "#ff2e43",  # Dense Granule Core - Crimson Red
 }
 
-# Actual unseen test scores of nnU-Net v2.8.1 (TTA) on platelet-24.tif, whole volume
-# (eval_results/evaluacion_platelet24.md). Class 5 here is the whole dense granule (5 ∪ 6), as in CLASS_LABELS:
-# 42.59 %. The 36.73 % in the evaluation file is class 5 alone (the vesicle without its core).
+# Whole-volume test DSC (%) of the primary supervised baseline: single-fold nnU-Net v2 ResEncM
+# (Dataset002_PlateletsAniso, 50x10x10 nm spacing, Fold 0, Epoch 56 best checkpoint) on platelet-24.tif.
+# Class 5 is the whole dense granule (5 ∪ 6): 81.92 % (class 5 vesicle alone = 77.10 %).
+# Overall MIoU^(org) (classes 2–6) = 0.5900 (95% CI 0.446–0.656).
 NNUNET_TEST_PLATELET24_DICE = {
-    1: 91.97,
-    2: 58.06,
-    3: 61.44,
-    4: 78.17,
-    5: 42.59,
-    6: 52.34,
+    1: 92.82,
+    2: 64.22,
+    3: 68.30,
+    4: 82.18,
+    5: 81.92,
+    6: 77.57,
 }
 
 # Pseudo-Dice of the best nnU-Net epoch (45) in its training log. The "validation" case was the training volume
@@ -125,6 +129,20 @@ NNUNET_TRAIN_PLATELET50_DICE = {
 
 def tr(lang: str, en_text: str, es_text: str) -> str:
     return en_text if lang == "en" else es_text
+
+
+def best_overlap_object(pred_vol: np.ndarray, gt_obj: np.ndarray, class_id: int) -> np.ndarray:
+    """The model's own 3D object that overlaps gt_obj most (not cut to the expert object); empty if none does."""
+    if class_id == 5:
+        mask = (pred_vol == 5) | (pred_vol == 6)
+    elif class_id == 1:
+        mask = pred_vol > 0
+    else:
+        mask = pred_vol == class_id
+    lbl, n = ndi.label(mask, structure=np.ones((3, 3, 3)))
+    ov = np.bincount(lbl[gt_obj], minlength=n + 1)
+    ov[0] = 0
+    return lbl == int(ov.argmax()) if ov.max() > 0 else np.zeros_like(gt_obj)
 
 
 def compute_dice(pred: np.ndarray, gt: np.ndarray) -> float:
@@ -287,10 +305,9 @@ def load_labeled_volume(vol_key: str):
     if vol_key == "platelet-24":
         img = tifffile.imread(str(DATA_DIR / "platelet-24.tif"))
         lbl = tifffile.imread(str(DATA_DIR / "platelet-24-labels.tif"))
-        nnunet_pred_path = NNUNET_EVAL_DIR / "pred_platelet24_tta.npy"
-        if not nnunet_pred_path.exists():
-            nnunet_pred_path = NNUNET_EVAL_DIR / "pred_platelet24_fast.npy"
-        nnunet_pred = np.load(str(nnunet_pred_path)) if nnunet_pred_path.exists() else None
+        resencm_pred_path = RESULTS_DIR / "resencm_aniso" / "pred_platelet24_resencm_aniso.npy"
+        # No fallback to the older isotropic prediction: the interface labels this array as ResEncM.
+        nnunet_pred = np.load(str(resencm_pred_path)) if resencm_pred_path.exists() else None
         json_path = RESULTS_DIR / "metrics_summary.json"
         npz_path = RESULTS_DIR / "benchmark_volumes.npz"
     else:
@@ -376,7 +393,7 @@ def get_mps_model_session():
 
 def bind_session_to_volume(img_vol: np.ndarray, vol_tag: str):
     session, lock = get_mps_model_session()
-    with lock:
+    with lock, contextlib.redirect_stdout(io.StringIO()):
         if st.session_state.get("bound_vol_tag") != vol_tag or st.session_state.get("bound_target_buffer") is None:
             session.set_image(img_vol[None].astype(np.float32))
             target_buffer = torch.zeros(img_vol.shape, dtype=torch.uint8, device="cpu")
@@ -562,15 +579,15 @@ def build_single_organelle_3d_figure(
         fn_mask = gt_crop & (~pred_crop)
         err_items = (
             [
-                (tp_mask, "#2ecc71", "TP (3D True Positive)", 0.82),
-                (fp_mask, "#ff4757", "FP (3D Over-segmentation)", 0.88),
-                (fn_mask, "#38bdf8", "FN (3D Missed Voxels)", 0.88),
+                (tp_mask, "#2ecc71", "TP (3D True Positive)", 1.00),
+                (fp_mask, "#ff4757", "FP (3D Over-segmentation)", 0.38),
+                (fn_mask, "#38bdf8", "FN (3D Missed Voxels)", 0.32),
             ]
             if lang == "en"
             else [
-                (tp_mask, "#2ecc71", "VP (Acierto 3D)", 0.82),
-                (fp_mask, "#ff4757", "FP (Sobre-segmentación)", 0.88),
-                (fn_mask, "#38bdf8", "FN (Omisión 3D)", 0.88),
+                (tp_mask, "#2ecc71", "VP (Acierto 3D)", 1.00),
+                (fp_mask, "#ff4757", "FP (Sobre-segmentación)", 0.38),
+                (fn_mask, "#38bdf8", "FN (Omisión 3D)", 0.32),
             ]
         )
         for m, col, lbl, op in err_items:
@@ -962,20 +979,18 @@ def main(default_lang: str = "en"):
             st.info(
                 tr(
                     lang,
-                    "💡 **nnU-Net and nnInteractive on the unseen `platelet-24.tif` test volume.** "
-                    "The `87.39%` reported during nnU-Net training is an internal validation metric on the training volume (`platelet-50.tif`). "
-                    "On the whole test volume, nnU-Net (automatic) reaches **92.0% on the cell**, **58.1% on mitochondria**, **61.4% on alpha granules**, "
-                    "**78.2% on the OCS**, **42.6% on whole dense granules** and **52.3% on dense cores**. "
-                    "On the same single object per class, nnU-Net vs. **nnInteractive with a 2D box + 2 clicks**: mitochondria 71.0% → 86.7%, "
-                    "alpha granule 81.5% → 86.5%, dense granule 50.5% → 90.7%, dense core 60.8% → 87.6%; on the OCS it goes the other way (83.4% → 43.4%). "
-                    "The clicks are simulated from the expert labels, as a stand-in for a human.",
-                    "💡 **nnU-Net y nnInteractive en el volumen de prueba `platelet-24.tif`.** "
-                    "El `87,39 %` que reportó nnU-Net durante el entrenamiento es una validación interna sobre el volumen de entrenamiento (`platelet-50.tif`). "
-                    "En todo el volumen de prueba, nnU-Net (automático) logra **92,0 % en la célula**, **58,1 % en mitocondrias**, **61,4 % en gránulos alfa**, "
-                    "**78,2 % en el sistema canalicular**, **42,6 % en gránulos densos completos** y **52,3 % en núcleos densos**. "
-                    "En un mismo objeto por clase, nnU-Net frente a **nnInteractive con una caja 2D + 2 clics**: mitocondria 71,0 % → 86,7 %, "
-                    "gránulo alfa 81,5 % → 86,5 %, gránulo denso 50,5 % → 90,7 %, núcleo denso 60,8 % → 87,6 %; en el sistema canalicular es al revés (83,4 % → 43,4 %). "
-                    "Los clics se simulan a partir de las etiquetas del experto, en lugar de una persona.",
+                    "💡 **nnU-Net v2 ResEncM and nnInteractive on `platelet-24.tif`.** "
+                    "Single-fold `ResEncM` (Epoch 56, `50×10×10 nm` spacing, 4-quadrant split) reaches **MIoU⁽ᵒʳᵍ⁾ = 0.590** (95% CI 0.446–0.656): "
+                    "**92.8% cell**, **64.2% mitochondria**, **68.3% α-granules**, **82.2% OCS**, **81.9% whole dense granules** (4/5 detected), and **77.6% dense cores**. "
+                    "On the same largest object per class, `ResEncM` vs. **nnInteractive v1.0 (2D box + 2 clicks)**: mitochondria 76.6% → 86.7%, "
+                    "α-granule 87.9% vs. 86.5%, OCS 74.5% vs. 43.4%, dense granule 92.7% vs. 90.7%, dense core 82.5% → 87.6%. "
+                    "Proofreading `ResEncM` with 2 clicks recovers the missed dense granule (DG #5; TP 4/5 → 5/5) once located.",
+                    "💡 **nnU-Net v2 ResEncM y nnInteractive en `platelet-24.tif`.** "
+                    "`ResEncM` (pliegue 0, época 56, espaciado `50×10×10 nm`) alcanza **MIoU⁽ᵒʳᵍ⁾ = 0,590** (IC 95 %: 0,446–0,656): "
+                    "**92,8 % célula**, **64,2 % mitocondrias**, **68,3 % gránulos alfa**, **82,2 % OCS**, **81,9 % gránulos densos completos** (4/5 detectados) y **77,6 % núcleos densos**. "
+                    "En el mismo objeto más grande por clase, `ResEncM` frente a **nnInteractive v1.0 (caja 2D + 2 clics)**: mitocondria 76,6 % → 86,7 %, "
+                    "gránulo alfa 87,9 % vs. 86,5 %, OCS 74,5 % vs. 43,4 %, gránulo denso 92,7 % vs. 90,7 %, núcleo denso 82,5 % → 87,6 %. "
+                    "La revisión interactiva con 2 clics recupera el gránulo denso omitido (DG #5; VP 4/5 → 5/5) una vez localizado.",
                 )
             )
         else:
@@ -1091,20 +1106,10 @@ def main(default_lang: str = "en"):
                 em_crop = img_vol[:, y0:y1, x0:x1] if show_em_plane else None
 
                 if nnunet_pred is not None:
-                    if selected_cid == 5:
-                        nnunet_class_mask = (nnunet_pred == 5) | (nnunet_pred == 6)
-                    elif selected_cid == 1:
-                        nnunet_class_mask = nnunet_pred > 0
-                    else:
-                        nnunet_class_mask = nnunet_pred == selected_cid
-                    # nnU-Net's own 3D object that overlaps the target most (no longer cut to the expert object)
-                    lbl_nn, n_nn = ndi.label(nnunet_class_mask, structure=np.ones((3, 3, 3)))
-                    ov = np.bincount(lbl_nn[gt_3d], minlength=n_nn + 1)
-                    ov[0] = 0
-                    nn_obj = (lbl_nn == int(ov.argmax())) if ov.max() > 0 else np.zeros_like(gt_3d)
+                    nn_obj = best_overlap_object(nnunet_pred, gt_3d, selected_cid)
                     mid_crop = nn_obj[:, y0:y1, x0:x1]
-                    mid_title = tr(lang, "2. Prior baseline: nnU-Net v2.8.1 (3D)", "2. Enfoque previo: nnU-Net v2.8.1 (3D)")
-                    mid_label = "nnU-Net v2.8.1 (pred_platelet24_tta)"
+                    mid_title = tr(lang, "2. Supervised: nnU-Net v2 ResEncM (Epoch 56)", "2. Supervisado: nnU-Net v2 ResEncM (época 56)")
+                    mid_label = "nnU-Net v2 ResEncM (Ep 56)"
                     mid_dice = compute_dice(nn_obj, gt_3d) * 100
                 else:
                     mid_crop = box_crop
@@ -1119,7 +1124,7 @@ def main(default_lang: str = "en"):
                         "1. Full Optimized: 5× Isotropic Z / Dual Orthogonal BBox XY+XZ + 3D Biological Topology",
                         "2. 5× Isotropic Z Super-Resolution (10×10×10 nm³)",
                         "3. Dual Orthogonal BBox (Axial XY + Coronal XZ) + 3D Centerline Scribble",
-                        "4. Automated 0-Click Hybrid (nnU-Net v2.8.1 Seed → nnInteractive 3D)",
+                        "4. Automated 0-Click Hybrid (isotropic nnU-Net ablation seed → nnInteractive 3D)",
                         "5. Native Standard: 2D BBox + 2 Clicks (50×10×10 nm³)",
                     ]
                     if lang == "en"
@@ -1127,7 +1132,7 @@ def main(default_lang: str = "en"):
                         "1. Optimizado completo: Z isotrópico 5× / Doble caja XY+XZ + Topología biológica 3D",
                         "2. Super-resolución Z isotrópico 5× (10×10×10 nm³)",
                         "3. Doble caja ortogonal (Axial XY + Coronal XZ) + Trazo 3D (Scribble)",
-                        "4. Híbrido automático 0-clics (Semilla nnU-Net v2.8.1 → nnInteractive 3D)",
+                        "4. Híbrido automático 0-clics (semilla: nnU-Net isotrópico, ablación → nnInteractive 3D)",
                         "5. Estándar nativo: Caja 2D + 2 clics (50×10×10 nm³)",
                     ]
                 )
@@ -1245,7 +1250,7 @@ def main(default_lang: str = "en"):
                     st.plotly_chart(fig_mid3d, width="stretch", theme=None, key="p3d_nnunet")
 
                 with col3d_3:
-                    st.markdown(tr(lang, "#### 3. nnInteractive v2.1 (Optimized 3D)", "#### 3. nnInteractive v2.1 (caja 2D + 2 clics)"))
+                    st.markdown(tr(lang, "#### 3. nnInteractive v1.0 (Optimized 3D)", "#### 3. nnInteractive v1.0 (3D optimizado)"))
                     gain_vs_mid = active_dice - mid_dice
                     st.metric(
                         tr(lang, "3D Dice with nnInteractive", "Dice 3D con nnInteractive"),
@@ -1260,7 +1265,7 @@ def main(default_lang: str = "en"):
                         gt_crop,
                         active_pred_crop,
                         pred_color="#e056fd",
-                        pred_label="nnInteractive v2.1 (3D)",
+                        pred_label="nnInteractive v1.0 (3D)",
                         show_gt_wireframe=show_gt_ghost,
                         error_mode_3d=error_mode_3d,
                         em_crop=em_crop,
@@ -1302,7 +1307,7 @@ def main(default_lang: str = "en"):
                                 "3D Dice (%)": round(mid_dice, 1),
                             },
                             {
-                                col_method: "nnInteractive v2.1 (3D)",
+                                col_method: "nnInteractive v1.0 (3D)",
                                 col_vox: morph_nni["voxels"],
                                 col_vol: round(morph_nni["volume_um3"], 5),
                                 col_area: round(morph_nni["area_um2"], 3),
@@ -1413,16 +1418,9 @@ def main(default_lang: str = "en"):
                 # Corrected on 29-oct-2026 (CORRECCIONES_2026-10-29.md, 1.12): the right panel used to copy the expert's
                 # dense granules (classes 5 and 6) into the model's volume, and both panels "enriched" dense granules
                 # with cores invented by an intensity threshold. Now each panel shows only its own source:
-                # left, the expert labels as they are; right, nnU-Net with the nnInteractive objects (box + 2 clicks).
+                # left, the expert labels as they are; right, the nnU-Net v2 ResEncM prediction alone.
                 gt_scene_vol = lbl_vol
                 hybrid_vol = nnunet_pred.copy() if nnunet_pred is not None else np.zeros_like(lbl_vol)
-                for cid in [2, 3, 4, 5, 6]:
-                    if f"c{cid}_ref" in npz_data:
-                        ref_m = npz_data[f"c{cid}_ref"].astype(bool)
-                        if cid == 5:
-                            hybrid_vol[ref_m & (hybrid_vol != 6)] = 5
-                        else:
-                            hybrid_vol[ref_m] = cid
 
                 sc_col1, sc_col2 = st.columns(2)
                 with sc_col1:
@@ -1448,8 +1446,8 @@ def main(default_lang: str = "en"):
                     st.markdown(
                         tr(
                             lang,
-                            "#### Model: nnU-Net + the nnInteractive objects (box + 2 clicks)",
-                            "#### Modelo: nnU-Net + los objetos de nnInteractive (caja + 2 clics)",
+                            "#### Model: nnU-Net v2 ResEncM (Epoch 56)",
+                            "#### Modelo: nnU-Net v2 ResEncM (época 56)",
                         )
                     )
                     fig_scene_hyb = build_multi_organelle_3d_scene(
@@ -1635,13 +1633,13 @@ def main(default_lang: str = "en"):
             session, target_buffer, lock = bind_session_to_volume(img_vol, vol_key)
 
             if reset_btn:
-                with lock:
+                with lock, contextlib.redirect_stdout(io.StringIO()):
                     session.reset_interactions()
                 st.session_state["live_pred"] = np.zeros_like(lbl_vol, dtype=bool)
                 st.session_state["live_last_time"] = 0.0
 
             if run_box_btn:
-                with lock:
+                with lock, contextlib.redirect_stdout(io.StringIO()):
                     session.reset_interactions()
                     bbox_input = [[live_z, live_z + 1], [y_min, y_max], [x_min, x_max]]
                     t0 = time.perf_counter()
@@ -1663,7 +1661,7 @@ def main(default_lang: str = "en"):
                     if gt_target[zz].any():
                         cy_s, cx_s = ndi.center_of_mass(gt_target[zz])
                         scrib[zz, int(cy_s) - 1 : int(cy_s) + 2, int(cx_s) - 1 : int(cx_s) + 2] = 1
-                with lock:
+                with lock, contextlib.redirect_stdout(io.StringIO()):
                     session.reset_interactions()
                     t0 = time.perf_counter()
                     session.add_bbox_interaction(bbox_xy, include_interaction=True, run_prediction=False)
@@ -1676,7 +1674,7 @@ def main(default_lang: str = "en"):
 
             if run_click_btn:
                 is_pos = click_mode == pos_opt
-                with lock:
+                with lock, contextlib.redirect_stdout(io.StringIO()):
                     t0 = time.perf_counter()
                     session.add_point_interaction((live_z, int(click_y), int(click_x)), include_interaction=is_pos, run_prediction=True)
                     elapsed = time.perf_counter() - t0
@@ -1752,14 +1750,14 @@ def main(default_lang: str = "en"):
             adv_sum_tab, _ = load_advanced_results() if vol_key == "platelet-24" else (None, None)
             col_cls = tr(lang, "Class", "Clase")
             col_sub = tr(lang, "Subcellular structure", "Estructura subcelular")
-            col_nnu = tr(lang, "nnU-Net v2.8.1 on TEST (platelet-24 %)", "nnU-Net v2.8.1 en TEST (platelet-24 %)")
-            col_hyb = tr(lang, "0-Click Hybrid (nnU-Net→nnInteractive %)", "Híbrido 0-clics (nnU-Net→nnInteractive %)")
+            col_nnu = tr(lang, "nnU-Net v2 ResEncM on TEST (platelet-24 %)", "nnU-Net v2 ResEncM en TEST (platelet-24 %)")
+            col_hyb = tr(lang, "0-Click Hybrid (isotropic nnU-Net ablation→nnInteractive %)", "Híbrido 0-clics (nnU-Net isotrópico, ablación→nnInteractive %)")
             col_pt = tr(lang, f"nnInteractive ({vol_key}): 1-Click, mean of objects (%)", f"nnInteractive ({vol_key}): 1 clic, media de objetos (%)")
             col_bx = tr(lang, f"nnInteractive ({vol_key}): 2D BBox, mean of objects (%)", f"nnInteractive ({vol_key}): caja 2D, media de objetos (%)")
             col_or = tr(lang, "Dual BBox XY+XZ + 3D Scribble (%)", "Doble caja XY+XZ + Trazo 3D (%)")
             col_is = tr(lang, "5× Isotropic Z (10×10×10 nm³ %)", "Z isotrópico 5× (10×10×10 nm³ %)")
             col_bs = tr(lang, f"nnInteractive ({vol_key}): BBox + 2 clicks, mean of objects (%)", f"nnInteractive ({vol_key}): caja + 2 clics, media de objetos (%)")
-            col_on = tr(lang, "Same object: nnU-Net (%)", "Mismo objeto: nnU-Net (%)")
+            col_on = tr(lang, "Same object: nnU-Net v2 ResEncM (%)", "Mismo objeto: nnU-Net v2 ResEncM (%)")
             col_oi = tr(lang, "Same object: nnInteractive BBox + 2 clicks (%)", "Mismo objeto: nnInteractive caja + 2 clics (%)")
 
             rows = []
@@ -1784,8 +1782,11 @@ def main(default_lang: str = "en"):
                         ortho_val = round(ac["ortho_plus_scribble_dice"] * 100, 1)
                     if "zero_click_hybrid_dice" in ac:
                         hyb0_val = round(ac["zero_click_hybrid_dice"] * 100, 1)
-                    if "nnunet_raw_dice" in ac:
-                        obj_nnu = round(ac["nnunet_raw_dice"] * 100, 1)
+                    if nnunet_pred is not None:
+                        # The JSON's nnunet_raw_dice belongs to the older isotropic model, so score ResEncM here.
+                        gt_obj = npz_data[f"c{cid}_gt"].astype(bool)
+                        obj_nnu = round(compute_dice(best_overlap_object(nnunet_pred, gt_obj, cid), gt_obj) * 100, 1)
+                    if "baseline_bbox_plus_2clicks_dice" in ac:
                         obj_nni = round(ac["baseline_bbox_plus_2clicks_dice"] * 100, 1)
                 nnunet_test = NNUNET_TEST_PLATELET24_DICE.get(cid, 0.0) if vol_key == "platelet-24" else None
                 rows.append(
@@ -1808,10 +1809,10 @@ def main(default_lang: str = "en"):
             st.caption(
                 tr(
                     lang,
-                    "nnU-Net: Dice over the whole test volume. nnInteractive: Dice per object, with prompts simulated from the expert labels "
+                    "nnU-Net: Dice over the whole test volume. nnInteractive v1.0: Dice per object, with prompts simulated from the expert labels "
                     "(mean of the 3 largest objects per class). The two 'Same object' columns compare both models on one identical object per class; "
                     "the hybrid, dual-box and isotropic columns are also measured on that object.",
-                    "nnU-Net: Dice en todo el volumen de prueba. nnInteractive: Dice por objeto, con indicaciones simuladas a partir de las etiquetas del experto "
+                    "nnU-Net: Dice en todo el volumen de prueba. nnInteractive v1.0: Dice por objeto, con indicaciones simuladas a partir de las etiquetas del experto "
                     "(media de los 3 objetos más grandes de cada clase). Las dos columnas «Mismo objeto» comparan ambos modelos en un objeto idéntico por clase; "
                     "las columnas híbrida, doble caja e isotrópica también se miden en ese objeto.",
                 )
@@ -1820,7 +1821,7 @@ def main(default_lang: str = "en"):
             fig_bar = go.Figure()
             if vol_key == "platelet-24":
                 # Same object, same measurement: the only pair that can be compared directly
-                fig_bar.add_trace(go.Bar(name=tr(lang, "Same object: nnU-Net", "Mismo objeto: nnU-Net"),
+                fig_bar.add_trace(go.Bar(name=tr(lang, "Same object: nnU-Net v2 ResEncM", "Mismo objeto: nnU-Net v2 ResEncM"),
                                          x=df_metrics[col_sub], y=df_metrics[col_on], marker_color="#94a3b8"))
                 fig_bar.add_trace(go.Bar(name=tr(lang, "Same object: nnInteractive BBox + 2 clicks", "Mismo objeto: nnInteractive caja + 2 clics"),
                                          x=df_metrics[col_sub], y=df_metrics[col_oi], marker_color="#c084fc"))
@@ -1951,7 +1952,7 @@ def main(default_lang: str = "en"):
             roi_tag = f"full_{z0}_{z1}_{y0}_{y1}_{x0}_{x1}"
             if run_full_btn or st.session_state.get("full_custom_tag") != roi_tag:
                 session, target_buffer, lock = bind_session_to_volume(roi_img, roi_tag)
-                with lock:
+                with lock, contextlib.redirect_stdout(io.StringIO()):
                     session.reset_interactions()
                     t0 = time.perf_counter()
                     session.add_bbox_interaction(

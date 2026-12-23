@@ -1,0 +1,585 @@
+{
+  "whole_volume_old_iso": {
+    "per_class_dice": {
+      "0": 0.9527,
+      "1": 0.9197,
+      "2": 0.5806,
+      "3": 0.6144,
+      "4": 0.7817,
+      "5": 0.3673,
+      "6": 0.5234
+    },
+    "per_class_iou": {
+      "0": 0.9096,
+      "1": 0.8513,
+      "2": 0.409,
+      "3": 0.4434,
+      "4": 0.6416,
+      "5": 0.2249,
+      "6": 0.3545
+    },
+    "whole_dense_granule_5u6_dice": 0.4259,
+    "whole_dense_granule_5u6_iou": 0.2706,
+    "miou_org": 0.4147,
+    "miou_all": 0.5478,
+    "binary_cell_miou": 0.919
+  },
+  "whole_volume_resencm_aniso": {
+    "per_class_dice": {
+      "0": 0.957,
+      "1": 0.9282,
+      "2": 0.6422,
+      "3": 0.683,
+      "4": 0.8218,
+      "5": 0.771,
+      "6": 0.7757
+    },
+    "per_class_iou": {
+      "0": 0.9175,
+      "1": 0.866,
+      "2": 0.473,
+      "3": 0.5185,
+      "4": 0.6976,
+      "5": 0.6273,
+      "6": 0.6337
+    },
+    "whole_dense_granule_5u6_dice": 0.8192,
+    "whole_dense_granule_5u6_iou": 0.6938,
+    "miou_org": 0.59,
+    "miou_all": 0.6762,
+    "binary_cell_miou": 0.9262
+  },
+  "detection_prf": {
+    "5": {
+      "class_name": "Whole dense granules (5 U 6)",
+      "old_iso_iou25": {
+        "n_gt": 5,
+        "n_pred": 6,
+        "tp": 2,
+        "fp": 4,
+        "fn": 3,
+        "precision": 0.3333,
+        "recall": 0.4,
+        "f1": 0.3636
+      },
+      "old_iso_iou50": {
+        "n_gt": 5,
+        "n_pred": 6,
+        "tp": 1,
+        "fp": 5,
+        "fn": 4,
+        "precision": 0.1667,
+        "recall": 0.2,
+        "f1": 0.1818
+      },
+      "resencm_iou25": {
+        "n_gt": 5,
+        "n_pred": 6,
+        "tp": 4,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.6667,
+        "recall": 0.8,
+        "f1": 0.7273
+      },
+      "resencm_iou50": {
+        "n_gt": 5,
+        "n_pred": 6,
+        "tp": 4,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.6667,
+        "recall": 0.8,
+        "f1": 0.7273
+      }
+    },
+    "6": {
+      "class_name": "Dense granule cores (6)",
+      "old_iso_iou25": {
+        "n_gt": 5,
+        "n_pred": 3,
+        "tp": 2,
+        "fp": 1,
+        "fn": 3,
+        "precision": 0.6667,
+        "recall": 0.4,
+        "f1": 0.5
+      },
+      "old_iso_iou50": {
+        "n_gt": 5,
+        "n_pred": 3,
+        "tp": 1,
+        "fp": 2,
+        "fn": 4,
+        "precision": 0.3333,
+        "recall": 0.2,
+        "f1": 0.25
+      },
+      "resencm_iou25": {
+        "n_gt": 5,
+        "n_pred": 6,
+        "tp": 3,
+        "fp": 3,
+        "fn": 2,
+        "precision": 0.5,
+        "recall": 0.6,
+        "f1": 0.5455
+      },
+      "resencm_iou50": {
+        "n_gt": 5,
+        "n_pred": 6,
+        "tp": 3,
+        "fp": 3,
+        "fn": 2,
+        "precision": 0.5,
+        "recall": 0.6,
+        "f1": 0.5455
+      }
+    },
+    "2": {
+      "class_name": "Mitochondria (2)",
+      "old_iso_iou25": {
+        "n_gt": 18,
+        "n_pred": 20,
+        "tp": 11,
+        "fp": 9,
+        "fn": 7,
+        "precision": 0.55,
+        "recall": 0.6111,
+        "f1": 0.5789
+      },
+      "old_iso_iou50": {
+        "n_gt": 18,
+        "n_pred": 20,
+        "tp": 5,
+        "fp": 15,
+        "fn": 13,
+        "precision": 0.25,
+        "recall": 0.2778,
+        "f1": 0.2632
+      },
+      "resencm_iou25": {
+        "n_gt": 18,
+        "n_pred": 26,
+        "tp": 11,
+        "fp": 15,
+        "fn": 7,
+        "precision": 0.4231,
+        "recall": 0.6111,
+        "f1": 0.5
+      },
+      "resencm_iou50": {
+        "n_gt": 18,
+        "n_pred": 26,
+        "tp": 9,
+        "fp": 17,
+        "fn": 9,
+        "precision": 0.3462,
+        "recall": 0.5,
+        "f1": 0.4091
+      }
+    },
+    "3": {
+      "class_name": "Alpha granules (3)",
+      "old_iso_iou25": {
+        "n_gt": 47,
+        "n_pred": 70,
+        "tp": 23,
+        "fp": 47,
+        "fn": 24,
+        "precision": 0.3286,
+        "recall": 0.4894,
+        "f1": 0.3932
+      },
+      "old_iso_iou50": {
+        "n_gt": 47,
+        "n_pred": 70,
+        "tp": 16,
+        "fp": 54,
+        "fn": 31,
+        "precision": 0.2286,
+        "recall": 0.3404,
+        "f1": 0.2735
+      },
+      "resencm_iou25": {
+        "n_gt": 47,
+        "n_pred": 89,
+        "tp": 30,
+        "fp": 59,
+        "fn": 17,
+        "precision": 0.3371,
+        "recall": 0.6383,
+        "f1": 0.4412
+      },
+      "resencm_iou50": {
+        "n_gt": 47,
+        "n_pred": 89,
+        "tp": 20,
+        "fp": 69,
+        "fn": 27,
+        "precision": 0.2247,
+        "recall": 0.4255,
+        "f1": 0.2941
+      }
+    }
+  },
+  "per_object_vs_nni_v1": {
+    "5": {
+      "class_name": "Whole dense granules (5 U 6)",
+      "n_objects": 5,
+      "resencm_mean": 0.6933,
+      "resencm_sd": 0.3497,
+      "resencm_median": 0.8618,
+      "resencm_ci95": [
+        0.3427,
+        0.8994
+      ],
+      "nni_v1_box2_mean": 0.8523,
+      "nni_v1_box2_ci95": [
+        0.813,
+        0.8909
+      ],
+      "mean_diff_nni_minus_resencm": 0.159,
+      "diff_ci95": [
+        -0.0315,
+        0.481
+      ],
+      "nni_wins": 2,
+      "resencm_wins": 3,
+      "wilcoxon_stat": 6.0,
+      "wilcoxon_p": 0.8125,
+      "per_object_resencm": [
+        0.9273,
+        0.7871,
+        0.8903,
+        0.0,
+        0.8618
+      ]
+    },
+    "6": {
+      "class_name": "Dense granule cores (6)",
+      "n_objects": 5,
+      "resencm_mean": 0.5118,
+      "resencm_sd": 0.3857,
+      "resencm_median": 0.7684,
+      "resencm_ci95": [
+        0.182,
+        0.8358
+      ],
+      "nni_v1_box2_mean": 0.7742,
+      "nni_v1_box2_ci95": [
+        0.689,
+        0.8553
+      ],
+      "mean_diff_nni_minus_resencm": 0.2625,
+      "diff_ci95": [
+        0.0147,
+        0.5403
+      ],
+      "nni_wins": 4,
+      "resencm_wins": 1,
+      "wilcoxon_stat": 1.0,
+      "wilcoxon_p": 0.125,
+      "per_object_resencm": [
+        0.8247,
+        0.7684,
+        0.8806,
+        0.0,
+        0.0851
+      ]
+    },
+    "2": {
+      "class_name": "Mitochondria (2)",
+      "n_objects": 18,
+      "resencm_mean": 0.5157,
+      "resencm_sd": 0.3605,
+      "resencm_median": 0.6227,
+      "resencm_ci95": [
+        0.3467,
+        0.6795
+      ],
+      "nni_v1_box2_mean": 0.8092,
+      "nni_v1_box2_ci95": [
+        0.7159,
+        0.8697
+      ],
+      "mean_diff_nni_minus_resencm": 0.2935,
+      "diff_ci95": [
+        0.1508,
+        0.4454
+      ],
+      "nni_wins": 16,
+      "resencm_wins": 2,
+      "wilcoxon_stat": 12.0,
+      "wilcoxon_p": 0.0005340576171875,
+      "per_object_resencm": [
+        0.56,
+        0.7658,
+        0.7829,
+        0.2915,
+        0.8863,
+        0.8852,
+        0.868,
+        0.6854,
+        0.0,
+        0.9087,
+        0.894,
+        0.8853,
+        0.4531,
+        0.3401,
+        0.0,
+        0.0756,
+        0.0,
+        0.0
+      ]
+    },
+    "3": {
+      "class_name": "Alpha granules (3)",
+      "n_objects": 47,
+      "resencm_mean": 0.528,
+      "resencm_sd": 0.3334,
+      "resencm_median": 0.6248,
+      "resencm_ci95": [
+        0.4309,
+        0.6222
+      ],
+      "nni_v1_box2_mean": 0.7675,
+      "nni_v1_box2_ci95": [
+        0.732,
+        0.8008
+      ],
+      "mean_diff_nni_minus_resencm": 0.2395,
+      "diff_ci95": [
+        0.1593,
+        0.3244
+      ],
+      "nni_wins": 36,
+      "resencm_wins": 11,
+      "wilcoxon_stat": 122.0,
+      "wilcoxon_p": 4.09891185881861e-07,
+      "per_object_resencm": [
+        0.3249,
+        0.4508,
+        0.6468,
+        0.6565,
+        0.8794,
+        0.912,
+        0.866,
+        0.4122,
+        0.8942,
+        0.8776,
+        0.9045,
+        0.8918,
+        0.8783,
+        0.8868,
+        0.86,
+        0.8467,
+        0.8755,
+        0.6903,
+        0.3909,
+        0.2191,
+        0.6248,
+        0.3537,
+        0.817,
+        0.7128,
+        0.6518,
+        0.4843,
+        0.0,
+        0.8717,
+        0.517,
+        0.7678,
+        0.5108,
+        0.8332,
+        0.0,
+        0.022,
+        0.8792,
+        0.0,
+        0.499,
+        0.0,
+        0.7807,
+        0.0,
+        0.5346,
+        0.0,
+        0.2732,
+        0.0,
+        0.0228,
+        0.295,
+        0.0
+      ]
+    }
+  },
+  "largest_object_boundary_morpho": {
+    "2": {
+      "class_name": "Mitochondrion",
+      "dice": 0.7658,
+      "surface": {
+        "hd95_nm": 364.6,
+        "nsd_20nm": 0.7334,
+        "nsd_50nm": 0.815
+      },
+      "morphometry": {
+        "voxels": 17463,
+        "volume_um3": 0.08732,
+        "area_um2": 1.6831,
+        "sphericity": 0.5655
+      }
+    },
+    "3": {
+      "class_name": "Alpha granule",
+      "dice": 0.8794,
+      "surface": {
+        "hd95_nm": 41.2,
+        "nsd_20nm": 0.8089,
+        "nsd_50nm": 0.98
+      },
+      "morphometry": {
+        "voxels": 14390,
+        "volume_um3": 0.07195,
+        "area_um2": 1.0953,
+        "sphericity": 0.7638
+      }
+    },
+    "4": {
+      "class_name": "OCS",
+      "dice": 0.7454,
+      "surface": {
+        "hd95_nm": 164.0,
+        "nsd_20nm": 0.7773,
+        "nsd_50nm": 0.8581
+      },
+      "morphometry": {
+        "voxels": 44578,
+        "volume_um3": 0.22289,
+        "area_um2": 6.4752,
+        "sphericity": 0.2746
+      }
+    },
+    "5": {
+      "class_name": "Whole dense granule",
+      "dice": 0.9273,
+      "surface": {
+        "hd95_nm": 50.0,
+        "nsd_20nm": 0.9187,
+        "nsd_50nm": 0.9515
+      },
+      "morphometry": {
+        "voxels": 10937,
+        "volume_um3": 0.05469,
+        "area_um2": 0.9721,
+        "sphericity": 0.7167
+      }
+    },
+    "6": {
+      "class_name": "Dense core",
+      "dice": 0.8247,
+      "surface": {
+        "hd95_nm": 44.7,
+        "nsd_20nm": 0.8938,
+        "nsd_50nm": 0.9976
+      },
+      "morphometry": {
+        "voxels": 2093,
+        "volume_um3": 0.01047,
+        "area_um2": 0.4082,
+        "sphericity": 0.5669
+      }
+    }
+  },
+  "hybrid_from_resencm": {
+    "5": {
+      "class_name": "Whole dense granules (5 U 6)",
+      "n_resencm_seeds": 6,
+      "gt_voxels": 25009,
+      "resencm_dice": 0.8192,
+      "resencm_iou": 0.6938,
+      "resencm_vol_ratio_pct": 82.5,
+      "hybrid_native_dice": 0.7648,
+      "hybrid_native_iou": 0.6192,
+      "hybrid_native_vol_ratio_pct": 99.2,
+      "hybrid_native_time_s": 26.33,
+      "hybrid_5x_iso_dice": 0.8212,
+      "hybrid_5x_iso_iou": 0.6967,
+      "hybrid_5x_iso_vol_ratio_pct": 92.2,
+      "hybrid_5x_iso_time_s": 19.69
+    },
+    "6": {
+      "class_name": "Dense granule cores (6)",
+      "n_resencm_seeds": 6,
+      "gt_voxels": 4825,
+      "resencm_dice": 0.7757,
+      "resencm_iou": 0.6337,
+      "resencm_vol_ratio_pct": 83.9,
+      "hybrid_native_dice": 0.747,
+      "hybrid_native_iou": 0.5962,
+      "hybrid_native_vol_ratio_pct": 134.0,
+      "hybrid_native_time_s": 26.06,
+      "hybrid_5x_iso_dice": 0.7428,
+      "hybrid_5x_iso_iou": 0.5908,
+      "hybrid_5x_iso_vol_ratio_pct": 138.3,
+      "hybrid_5x_iso_time_s": 19.42
+    },
+    "2": {
+      "class_name": "Mitochondria (2)",
+      "n_resencm_seeds": 26,
+      "gt_voxels": 212560,
+      "resencm_dice": 0.6422,
+      "resencm_iou": 0.473,
+      "resencm_vol_ratio_pct": 97.5,
+      "hybrid_native_dice": 0.5789,
+      "hybrid_native_iou": 0.4073,
+      "hybrid_native_vol_ratio_pct": 145.4,
+      "hybrid_native_time_s": 116.21,
+      "hybrid_5x_iso_dice": 0.5683,
+      "hybrid_5x_iso_iou": 0.3969,
+      "hybrid_5x_iso_vol_ratio_pct": 138.4,
+      "hybrid_5x_iso_time_s": 98.44
+    },
+    "3": {
+      "class_name": "Alpha granules (3)",
+      "n_resencm_seeds": 89,
+      "gt_voxels": 451600,
+      "resencm_dice": 0.683,
+      "resencm_iou": 0.5185,
+      "resencm_vol_ratio_pct": 116.6,
+      "hybrid_native_dice": 0.5241,
+      "hybrid_native_iou": 0.3551,
+      "hybrid_native_vol_ratio_pct": 175.5,
+      "hybrid_native_time_s": 431.17,
+      "hybrid_5x_iso_dice": 0.547,
+      "hybrid_5x_iso_iou": 0.3765,
+      "hybrid_5x_iso_vol_ratio_pct": 181.4,
+      "hybrid_5x_iso_time_s": 365.07
+    }
+  },
+  "hybrid_from_resencm_selective_7class": {
+    "improved_classes": [
+      5
+    ],
+    "metrics": {
+      "per_class_dice": {
+        "0": 0.957,
+        "1": 0.9282,
+        "2": 0.6423,
+        "3": 0.6829,
+        "4": 0.8224,
+        "5": 0.7496,
+        "6": 0.7757
+      },
+      "per_class_iou": {
+        "0": 0.9175,
+        "1": 0.866,
+        "2": 0.4731,
+        "3": 0.5185,
+        "4": 0.6984,
+        "5": 0.5995,
+        "6": 0.6337
+      },
+      "whole_dense_granule_5u6_dice": 0.8209,
+      "whole_dense_granule_5u6_iou": 0.6962,
+      "miou_org": 0.5846,
+      "miou_all": 0.6724,
+      "binary_cell_miou": 0.9262
+    }
+  },
+  "total_time_s": 1184.14
+}
