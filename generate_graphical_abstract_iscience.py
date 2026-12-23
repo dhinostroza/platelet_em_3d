@@ -103,7 +103,7 @@ def main():
         fc="#F0FDF4", ec="#15803D", header_h=0.058,
         title="Interactive Proofreading",
         body="ResEncM mask loaded into\nprevious-prediction channel\n\n"
-             + "2 clicks recover missed δ-granule\n"
+             + "2 clicks (v2.1: 6) recover δ-granule\n"
              + r"$\mathbf{F1:\ 0.727 \rightarrow 0.833\ (5/5\ TP)}$" + "\n\n"
              + "DSC: 81.9% → 85.4% (+3.5 pp)\nVol. recovery: 82.5% → 89.3%\n(once user locates missed object)",
         body_fs=7.5, title_fs=8.8

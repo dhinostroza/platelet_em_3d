@@ -87,7 +87,8 @@ Labels are in `platelet-50-labels.tif` and `platelet-24-labels.tif`. Voxels are 
 | `run_hybrid_and_stats_experiments.py` | Isotropic refinement and per-object statistics |
 | `run_reviewer2_phase1_metrics.py` | Detection, boundary, shape, click-curve and prompt-jitter metrics |
 | `run_microsam_baseline.py` | µSAM baseline |
-| `generate_publication_figures.py` | Generate figures from the saved results |
+| `generate_publication_figures.py` | Generate Figures 1–5 and S1 from the saved results and the TIFF files |
+| `generate_graphical_abstract_iscience.py` | Generate the graphical abstract |
 | `app.py`, `app_en.py` | Interactive 3D viewer in English and Spanish |
 
 ## Setup

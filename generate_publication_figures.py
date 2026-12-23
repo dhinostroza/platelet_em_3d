@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Generate UI-free, 300-DPI publication figures directly from saved 3D masks and JSON results:
-  1. figures/Figure5_3D_Comparison_Clean.png — 2x3 physical-scale 3D surface-mesh comparison
-     (Expert Reference vs. nnU-Net 3D error map vs. nnInteractive 3D error map)
-     for Class 5 (Whole dense granule) and Class 4 (Branching OCS).
-  2. figures/Figure6_Hybrid_Stats_Jitter.png — 3-panel statistical summary of Tables 7-9:
-     (A) Whole-volume click-free hybrid DSC & volume recovery,
-     (B) All-object paired evaluation across N=75 compact organelles with Wilcoxon p-values,
-     (C) Monte Carlo prompt-jitter robustness.
+Generate the figures of the submitted manuscript from the saved 3D masks and JSON results:
+  figures/Figure1_2D_Overlay_Clean.png
+  figures/Figure2_3D_Reconstruction_Clean.png
+  figures/Figure3_Benchmark_Clean.png
+  figures/Figure4_3D_Comparison_Clean.png
+  figures/Figure5_Hybrid_Stats_Jitter.png
+  figures/FigureS1_Interaction_Curve.png
+
+The graphical abstract is made by generate_graphical_abstract_iscience.py.
 """
 
 from __future__ import annotations
