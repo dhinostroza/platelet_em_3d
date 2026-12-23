@@ -5,9 +5,13 @@ Code and saved results for the manuscript:
 > **Well-Configured Supervised vs. Promptable 3D Segmentation and Interactive Proofreading of Human Platelet Organelles in SBF-SEM**
 > Daniel Hinostroza and Fabricio González-Andrade. Manuscript submitted, December 2026.
 
-We compare a supervised model, nnU-Net v2 ResEncM, with a promptable foundation model, nnInteractive, on the public platelet dataset of Guay et al. (2021). nnInteractive is tested in two ways: refining the ResEncM output without clicks, and proofreading it with a few clicks.
+We compare a supervised model, nnU-Net v2 ResEncM, with a promptable foundation model, nnInteractive, on the public platelet dataset of Guay et al. (2021). nnInteractive is tested in two ways: proofreading the ResEncM output with a few clicks, and refining it automatically without clicks.
 
-**Main finding:** ResEncM worked best as the automatic method. Click-free refinement gave it no overall gain. A few clicks recovered the one dense granule it had missed, once the granule was located.
+**Main findings**
+
+1. **A well-configured supervised model works well.** ResEncM, trained on one small volume, reached an organelle MIoU of 0.590. This is close to the published ensemble of Guay et al. (0.595), although the confidence interval is wide.
+2. **A few clicks can recover what it misses.** Starting from the ResEncM output, two simulated clicks (six with nnInteractive v2.1) recovered the one dense granule it had missed, once the granule was located.
+3. **Automatic refinement depends on the starting model.** Without clicks, nnInteractive improved a weaker model (0.415 to 0.505) but not ResEncM (0.590 to 0.585). For ResEncM, nnInteractive was more useful for proofreading than for automatic refinement.
 
 > All volumes come from one healthy donor. These results do not support clinical or diagnostic use.
 
@@ -22,15 +26,6 @@ All values are for the test volume, `platelet-24`. MIoU is the mean over five or
 | ResEncM + click-free nnInteractive, dense vesicles replaced | 0.585 (95% CI 0.436–0.645) |
 | Isotropic nnU-Net ablation (51 epochs) | 0.415 (95% CI 0.296–0.486) |
 
-**Same rule for both models.** Here mitochondria, dense vesicles and dense cores are all replaced with refined masks:
-
-| Starting model | Alone | Refined, v1.0 | Refined, v2.1 |
-| :--- | :---: | :---: | :---: |
-| ResEncM | 0.590 | 0.560 | 0.518 |
-| Isotropic ablation | 0.415 | 0.505 | 0.515 |
-
-The replaced classes and Z resolution were chosen from test-set DSC, so the refined scores are optimistic.
-
 **Proofreading whole dense granules, starting from ResEncM (v1.0):**
 
 | Clicks | DSC | Granules found (of 5) | Detection F1 (IoU ≥ 0.50) |
@@ -40,6 +35,15 @@ The replaced classes and Z resolution were chosen from test-set DSC, so the refi
 | 10 | 88.5 % | 5 | 0.833 |
 
 With v2.1, the missed granule was recovered after six clicks. Clicks were simulated from the reference labels.
+
+**Click-free refinement, same rule for both models.** Here mitochondria, dense vesicles and dense cores are all replaced with refined masks:
+
+| Starting model | Alone | Refined, v1.0 | Refined, v2.1 |
+| :--- | :---: | :---: | :---: |
+| ResEncM | 0.590 | 0.560 | 0.518 |
+| Isotropic ablation | 0.415 | 0.505 | 0.515 |
+
+The replaced classes and Z resolution were chosen from test-set DSC, so the refined scores are optimistic.
 
 ## Data
 
