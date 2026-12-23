@@ -63,6 +63,7 @@ Labels are in `platelet-50-labels.tif` and `platelet-24-labels.tif`. Voxels are 
 | `results/resencm_aniso/` | ResEncM prediction, evaluation, click-free refinement and proofreading (v1.0) |
 | `results/v2.1/` | nnInteractive v2.1 sensitivity results |
 | `results/same_rule_hybrid.json` | Same-rule comparison shown above |
+| `eval_results/pred_platelet24_tta.npy` | Isotropic ablation's prediction for the test volume |
 | `models/` | nnInteractive configuration files, without weights |
 | `figures/` | Figures from earlier drafts; numbering may differ from the submitted manuscript |
 | `versiones/`, `CORRECCIONES_2026-10-29.md` | Earlier versions and a log of corrections |
@@ -101,7 +102,7 @@ The isotropic ablation was trained with nnU-Net v2.8.1. The µSAM baseline also 
 
 Before running anything:
 
-1. **Set the data folder.** Most scripts have a fixed `PROJECT_DIR` near the top. Change it to a folder that contains `data/` with the TIFF files.
+1. **Set the data folder.** Most scripts have a fixed `PROJECT_DIR` near the top. The simplest choice is this repository's folder: put the TIFF files in `data/`, and the scripts will also find `eval_results/`.
 2. **Add the nnInteractive weights.** Get them from [MIC-DKFZ/nnInteractive](https://huggingface.co/MIC-DKFZ/nnInteractive) and save each one as `models/models/nnInteractive_v1.0/fold_0/checkpoint_final.pth` or `models/models/nnInteractive_v2.1/fold_0/checkpoint_final.pth`.
 3. **Back up `results/`.** The scripts overwrite saved files. `test_nninteractive_platelets.py`, `run_advanced_improvements.py` and `run_hybrid_and_stats_experiments.py` now use v2.1 by default but write to `results/`, which holds the v1.0 results.
 
@@ -114,14 +115,16 @@ python evaluate_resencm_aniso.py
 # Proofreading and confidence intervals
 python run_reviewer2_round2_n2_n4.py
 
+# Same-rule comparison (no weights or PROJECT_DIR change needed)
+python run_same_rule_hybrid.py data/platelet-24-labels.tif eval_results/pred_platelet24_tta.npy
+
 # Open the 3D viewer
 streamlit run app.py
 ```
 
 ## What cannot be reproduced from this repository alone
 
-- **Trained nnU-Net weights** are not included. The ResEncM test prediction is included, and the notebook contains the training steps.
-- **The isotropic model's test prediction** (`pred_platelet24_tta.npy`) is not included. Scripts that compare against the isotropic model need it in `eval_results/` inside your `PROJECT_DIR`, including both evaluation examples above. Its saved metrics are in `results/`.
+The trained nnU-Net weights are not included, for either ResEncM or the isotropic ablation. Both test predictions are included, so the evaluations can be rerun without training. The notebook contains the ResEncM training steps.
 
 ## Licenses
 
