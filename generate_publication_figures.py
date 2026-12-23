@@ -119,7 +119,7 @@ def style_3d_axis(ax, shape_zyx: tuple[int, int, int], title: str, subtitle: str
 def generate_figure5_3d_comparison():
     base_npz = np.load(RESULTS_DIR / "benchmark_volumes.npz")
     adv_npz = np.load(RESULTS_DIR / "advanced_volumes.npz")
-    nnunet_pred = np.load(NNUNET_PRED_PATH)
+    resencm_pred = np.load(RESULTS_DIR / "resencm_aniso" / "pred_platelet24_resencm_aniso.npy")
 
     fig = plt.figure(figsize=(13.5, 8.2), dpi=600, facecolor="white")
 
@@ -131,7 +131,7 @@ def generate_figure5_3d_comparison():
             "nni": adv_npz["c5_iso5x"].astype(bool),
             "gt_color": "#E67E22",
             "label_prefix": ("A", "B", "C"),
-            "obj_name": "Whole δ-Dense Granule (Class 5)",
+            "obj_name": r"Whole $\delta$-Dense Granule (Class $5 \cup 6$)",
             "step": 1,
             "elev": 26,
             "azim": -50,
@@ -152,7 +152,7 @@ def generate_figure5_3d_comparison():
 
     for cfg in configs:
         gt = cfg["gt"]
-        nn = best_nnunet_component(nnunet_pred, gt, cfg["cid"])
+        nn = best_nnunet_component(resencm_pred, gt, cfg["cid"])
         nni = cfg["nni"]
 
         sl = crop_to_union([gt, nn, nni], pad_z=1, pad_yx=6)
@@ -179,15 +179,18 @@ def generate_figure5_3d_comparison():
             azim=cfg["azim"],
         )
 
-        # Col 2: nnU-Net 3D Error Map
+        # Col 2: ResEncM 3D Error Map
         ax2 = fig.add_subplot(2, 3, row_offset + 2, projection="3d")
-        add_mesh(ax2, nn_c & gt_c, color="#27AE60", alpha=0.88, step_size=cfg["step"])
-        add_mesh(ax2, nn_c & ~gt_c, color="#E74C3C", alpha=0.72, step_size=cfg["step"])
-        add_mesh(ax2, gt_c & ~nn_c, color="#2980B9", alpha=0.55, step_size=cfg["step"])
+        fn_alpha = 0.15 if cfg["row"] == 0 else 0.55
+        tp_alpha = 1.0 if cfg["row"] == 0 else 0.88
+        fp_alpha = 0.92 if cfg["row"] == 0 else 0.72
+        add_mesh(ax2, nn_c & gt_c, color="#27AE60", alpha=tp_alpha, step_size=cfg["step"])
+        add_mesh(ax2, nn_c & ~gt_c, color="#E74C3C", alpha=fp_alpha, step_size=cfg["step"])
+        add_mesh(ax2, gt_c & ~nn_c, color="#2980B9", alpha=fn_alpha, step_size=cfg["step"])
         style_3d_axis(
             ax2,
             gt_c.shape,
-            f"({p2}) nnU-Net v2.8.1",
+            f"({p2}) nnU-Net v2 ResEncM (Ep 56)",
             f"DSC = {d_nn:.1f}%  |  Vol = {vol_nn:.4f} µm³",
             elev=cfg["elev"],
             azim=cfg["azim"],
@@ -195,9 +198,9 @@ def generate_figure5_3d_comparison():
 
         # Col 3: nnInteractive 3D Error Map
         ax3 = fig.add_subplot(2, 3, row_offset + 3, projection="3d")
-        add_mesh(ax3, nni_c & gt_c, color="#27AE60", alpha=0.88, step_size=cfg["step"])
-        add_mesh(ax3, nni_c & ~gt_c, color="#E74C3C", alpha=0.72, step_size=cfg["step"])
-        add_mesh(ax3, gt_c & ~nni_c, color="#2980B9", alpha=0.55, step_size=cfg["step"])
+        add_mesh(ax3, nni_c & gt_c, color="#27AE60", alpha=tp_alpha, step_size=cfg["step"])
+        add_mesh(ax3, nni_c & ~gt_c, color="#E74C3C", alpha=fp_alpha, step_size=cfg["step"])
+        add_mesh(ax3, gt_c & ~nni_c, color="#2980B9", alpha=fn_alpha, step_size=cfg["step"])
         style_3d_axis(
             ax3,
             gt_c.shape,
@@ -206,6 +209,35 @@ def generate_figure5_3d_comparison():
             elev=cfg["elev"],
             azim=cfg["azim"],
         )
+
+        # For the nearly-complete dense granule (row 0), place a 2D mid-slice inset
+        # cleanly in the empty upper-right corner (zero axis-label overlap) with a
+        # 200 nm scale bar and native slice index.
+        if cfg["row"] == 0:
+            z_mid = int(np.argmax(gt_c.sum(axis=(1, 2))))
+            z_native = sl[0].start + z_mid
+            for parent_ax, pred_c in [(ax2, nn_c), (ax3, nni_c)]:
+                ins = parent_ax.inset_axes([0.00, 0.67, 0.26, 0.26])
+                g2 = gt_c[z_mid]
+                p2 = pred_c[z_mid]
+                rgb = np.ones((*g2.shape, 3), dtype=np.float32) * 0.97
+                rgb[p2 & g2] = matplotlib.colors.to_rgb("#27AE60")
+                rgb[p2 & ~g2] = matplotlib.colors.to_rgb("#E74C3C")
+                rgb[g2 & ~p2] = matplotlib.colors.to_rgb("#2980B9")
+                ins.imshow(rgb, interpolation="nearest")
+                ins.contour(g2.astype(float), levels=[0.5], colors=["#1F2328"], linewidths=0.8)
+                # 200 nm scale bar (20 px at 10 nm/px) in dedicated white margin below granule
+                sb_x, sb_y = (g2.shape[1] - 20) / 2.0, g2.shape[0] + 8
+                ins.plot([sb_x, sb_x + 20], [sb_y, sb_y], color="#1F2328", linewidth=2.0)
+                ins.text(g2.shape[1] / 2.0, sb_y - 2.0, "200 nm", color="#1F2328", fontsize=5.2, ha="center", va="bottom", fontweight="bold")
+                ins.set_xlim(0, g2.shape[1])
+                ins.set_ylim(g2.shape[0] + 12, 0)
+                ins.set_xticks([])
+                ins.set_yticks([])
+                ins.set_title(f"Mid-slice (z={z_native})", fontsize=6.0, fontweight="bold", pad=1.5)
+                for sp in ins.spines.values():
+                    sp.set_edgecolor("#44546A")
+                    sp.set_linewidth(0.8)
 
     legend_handles = [
         Patch(facecolor="#27AE60", label="True Positive (TP)"),
@@ -225,7 +257,7 @@ def generate_figure5_3d_comparison():
         bbox_to_anchor=(0.5, 0.01),
     )
     plt.subplots_adjust(left=0.03, right=0.98, top=0.93, bottom=0.09, wspace=0.14, hspace=0.22)
-    out_path = FIGURES_DIR / "Figure5_3D_Comparison_Clean.png"
+    out_path = FIGURES_DIR / "Figure4_3D_Comparison_Clean.png"
     fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
@@ -234,6 +266,12 @@ def generate_figure5_3d_comparison():
 def generate_figure6_stats():
     with open(RESULTS_DIR / "hybrid_and_stats_results.json", "r", encoding="utf-8") as f:
         data = json.load(f)
+    resencm_path = RESULTS_DIR / "resencm_aniso" / "resencm_full_evaluation.json"
+    with open(resencm_path, "r", encoding="utf-8") as f:
+        res_data = json.load(f)
+    r2_n4_path = RESULTS_DIR / "resencm_aniso" / "round2_n2_n4_results.json"
+    with open(r2_n4_path, "r", encoding="utf-8") as f:
+        n4_data = json.load(f)["n4_resencm_proofreading"]
 
     plt.rcParams.update({
         "font.family": "sans-serif",
@@ -242,104 +280,97 @@ def generate_figure6_stats():
         "axes.spines.right": False,
     })
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 5.2), dpi=600, facecolor="white")
+    fig, axes = plt.subplots(2, 2, figsize=(12.8, 9.2), dpi=600, facecolor="white")
 
-    # --- Panel A: Experiment 1 Whole-Volume Click-Free Hybrid ---
-    ax = axes[0]
+    # --- Panel A: Whole-Volume Click-Free Hybrid (ResEncM primary + Iso ablation) ---
+    ax = axes[0, 0]
     exp1 = data["experiment_1_whole_volume_hybrid"]
+    hyb_res = res_data["hybrid_from_resencm"]
     cids = ["5", "6", "2", "3"]
     labels = ["Whole dense\ngranules", "Dense\ncores", "Mito-\nchondria", "α-\ngranules"]
-    nn_vals = [exp1[c]["nnunet_dice"] * 100 for c in cids]
-    nat_vals = [exp1[c]["hybrid_native_dice"] * 100 for c in cids]
-    iso_vals = [exp1[c]["hybrid_5x_iso_dice"] * 100 for c in cids]
+    res_nn = [hyb_res[c]["resencm_dice"] * 100 for c in cids]
+    res_hyb = [max(hyb_res[c]["hybrid_native_dice"], hyb_res[c]["hybrid_5x_iso_dice"]) * 100 for c in cids]
+    iso_nn = [exp1[c]["nnunet_dice"] * 100 for c in cids]
+    iso_hyb = [max(exp1[c]["hybrid_native_dice"], exp1[c]["hybrid_5x_iso_dice"]) * 100 for c in cids]
 
     x = np.arange(len(cids))
-    w = 0.25
-    b1 = ax.bar(x - w, nn_vals, width=w, color="#7F8C8D", label="nnU-Net v2.8.1 alone")
-    b2 = ax.bar(x, nat_vals, width=w, color="#2980B9", label="Click-free hybrid (native)")
-    b3 = ax.bar(x + w, iso_vals, width=w, color="#1ABC9C", label="Click-free hybrid (5× iso Z)")
+    w = 0.20
+    ax.bar(x - 1.5 * w, res_nn, width=w, color="#E67E22", label="ResEncM (Ep 56)")
+    ax.bar(x - 0.5 * w, res_hyb, width=w, color="#1ABC9C", label="ResEncM + Hybrid (best)")
+    ax.bar(x + 0.5 * w, iso_nn, width=w, color="#BDC3C7", label="Iso ablation (51 ep)")
+    ax.bar(x + 1.5 * w, iso_hyb, width=w, color="#5DADE2", label="Iso + Hybrid (best)")
 
     for i in range(len(cids)):
-        diff = max(nat_vals[i], iso_vals[i]) - nn_vals[i]
-        g = f"+{diff:.1f} pp" if diff >= 0 else f"−{abs(diff):.1f} pp"
-        top_y = max(nn_vals[i], nat_vals[i], iso_vals[i]) + 2.2
-        col = "#1E8449" if diff >= 0 else "#C0392B"
-        ax.text(x[i], top_y, g, ha="center", va="bottom", fontsize=8.5, fontweight="bold", color=col)
+        diff_res = res_hyb[i] - res_nn[i]
+        g = f"+{diff_res:.1f}" if diff_res >= 0 else f"−{abs(diff_res):.1f}"
+        top_y = max(res_nn[i], res_hyb[i]) + 2.0
+        col = "#1E8449" if diff_res >= 0 else "#C0392B"
+        ax.text(x[i] - w, top_y, f"{g} pp", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color=col)
 
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=8.5)
+    ax.set_xticklabels(labels, fontsize=8.8)
     ax.set_ylabel("Whole-Volume 3D DSC (%)", fontsize=9.5, fontweight="bold")
-    ax.set_ylim(0, 88)
+    ax.set_ylim(0, 98)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_title("(A) Whole-Volume Click-Free Hybrid\n(Zero Reference Labels)", fontsize=10, fontweight="bold", pad=8)
-    ax.legend(fontsize=7.8, loc="upper right", frameon=True, facecolor="white")
+    ax.set_title("(A) Click-Free Hybrid vs. Supervised Alone\n(Zero Reference Labels; Iso Shown as Ablation)", fontsize=10, fontweight="bold", pad=8)
+    ax.legend(fontsize=7.8, loc="upper right", ncol=1, frameon=True, facecolor="white")
 
-    # --- Panel B: Experiment 2 All-Object Paired Evaluation (N = 75) ---
-    ax = axes[1]
+    # --- Panel B: Standalone Interactive Upper Bound (N = 75; ResEncM vs. nnI v1.0) ---
+    ax = axes[0, 1]
     exp2 = data["experiment_2_expanded_per_object_stats"]
+    res_po = res_data["per_object_vs_nni_v1"]
     cids2 = ["5", "6", "2", "3"]
     labels2 = ["Dense gran.\n(n = 5)", "Dense cores\n(n = 5)", "Mitochondria\n(n = 18)", "α-granules\n(n = 47)"]
-    p_labels = []
-    for c in cids2:
-        p = exp2[c]["wilcoxon_p"]
-        n_obj = exp2[c]["n_objects"]
-        wins = sum(1 for a, b in zip(exp2[c]["per_object_nni_box2"], exp2[c]["per_object_nnunet"]) if a > b)
-        if n_obj <= 5:
-            p_labels.append(f"{wins}/{n_obj} wins\n(descriptive)")
-        elif p < 1e-4:
-            exp_val = int(np.floor(np.log10(p)))
-            mant = p / (10 ** exp_val)
-            p_labels.append(rf"$p = {mant:.1f} \times 10^{{{exp_val}}}$" + "\n***")
-        else:
-            p_labels.append(f"p = {p:.4g}")
 
     rng = np.random.default_rng(7)
-    positions_nn = np.arange(len(cids2)) - 0.18
+    positions_res = np.arange(len(cids2)) - 0.18
     positions_nni = np.arange(len(cids2)) + 0.18
 
-    nn_lists = [[v * 100 for v in exp2[c]["per_object_nnunet"]] for c in cids2]
+    res_lists = [[v * 100 for v in res_po[c]["per_object_resencm"]] for c in cids2]
     nni_lists = [[v * 100 for v in exp2[c]["per_object_nni_box2"]] for c in cids2]
 
-    bp1 = ax.boxplot(
-        nn_lists,
-        positions=positions_nn,
+    ax.boxplot(
+        res_lists,
+        positions=positions_res,
         widths=0.28,
         patch_artist=True,
         showfliers=False,
-        medianprops={"color": "#2C3E50", "linewidth": 1.6},
-        boxprops={"facecolor": "#BDC3C7", "edgecolor": "#5D6D7E", "alpha": 0.75},
-        whiskerprops={"color": "#5D6D7E"},
-        capprops={"color": "#5D6D7E"},
+        medianprops={"color": "#935116", "linewidth": 1.6},
+        boxprops={"facecolor": "#F5B041", "edgecolor": "#B9770E", "alpha": 0.78},
+        whiskerprops={"color": "#B9770E"},
+        capprops={"color": "#B9770E"},
     )
-    bp2 = ax.boxplot(
+    ax.boxplot(
         nni_lists,
         positions=positions_nni,
         widths=0.28,
         patch_artist=True,
         showfliers=False,
         medianprops={"color": "#145A32", "linewidth": 1.6},
-        boxprops={"facecolor": "#58D68D", "edgecolor": "#1E8449", "alpha": 0.75},
+        boxprops={"facecolor": "#58D68D", "edgecolor": "#1E8449", "alpha": 0.78},
         whiskerprops={"color": "#1E8449"},
         capprops={"color": "#1E8449"},
     )
 
-    for i in range(len(cids2)):
-        xj1 = positions_nn[i] + rng.uniform(-0.06, 0.06, size=len(nn_lists[i]))
-        xj2 = positions_nni[i] + rng.uniform(-0.06, 0.06, size=len(nni_lists[i]))
-        ax.scatter(xj1, nn_lists[i], s=14, color="#566573", alpha=0.75, zorder=3)
+    for i, c in enumerate(cids2):
+        xj1 = positions_res[i] + rng.uniform(-0.05, 0.05, size=len(res_lists[i]))
+        xj2 = positions_nni[i] + rng.uniform(-0.05, 0.05, size=len(nni_lists[i]))
+        ax.scatter(xj1, res_lists[i], s=14, color="#B9770E", alpha=0.75, zorder=3)
         ax.scatter(xj2, nni_lists[i], s=14, color="#196F3D", alpha=0.80, zorder=3)
-        ax.text(i, 102, p_labels[i], ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="#1B365D")
+        wins = res_po[c]["nni_wins"]
+        n_obj = res_po[c]["n_objects"]
+        ax.text(i, 102, f"{wins}/{n_obj} higher\n(oracle upper bound)", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#1B365D")
 
     ax.set_xticks(np.arange(len(cids2)))
-    ax.set_xticklabels(labels2, fontsize=8.5)
+    ax.set_xticklabels(labels2, fontsize=8.8)
     ax.set_ylabel("Per-Object 3D DSC (%)", fontsize=9.5, fontweight="bold")
-    ax.set_ylim(-5, 117)
+    ax.set_ylim(-5, 118)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_title("(B) All-Object Paired Comparison\n(N = 75 Organelles, Wilcoxon Test)", fontsize=10, fontweight="bold", pad=8)
+    ax.set_title("(B) Standalone Interactive Upper Bound\n(N = 75 Organelles; Automatic ResEncM vs. Oracle nnI)", fontsize=10, fontweight="bold", pad=8)
     ax.legend(
         handles=[
-            Patch(facecolor="#BDC3C7", edgecolor="#5D6D7E", label="nnU-Net v2.8.1"),
-            Patch(facecolor="#58D68D", edgecolor="#1E8449", label="nnInteractive v1.0 (box + 2 clicks)"),
+            Patch(facecolor="#F5B041", edgecolor="#B9770E", label="Automatic ResEncM"),
+            Patch(facecolor="#58D68D", edgecolor="#1E8449", label="nnInteractive v1.0 (oracle box+2)"),
         ],
         fontsize=7.8,
         loc="lower right",
@@ -347,8 +378,43 @@ def generate_figure6_stats():
         facecolor="white",
     )
 
-    # --- Panel C: Experiment 3 Prompt-Jitter Robustness (20 trials/object) ---
-    ax = axes[2]
+    # --- Panel C: N4 Interactive Proofreading Starting from ResEncM Output ---
+    ax = axes[1, 0]
+    w_dg = n4_data["whole_volume_dense_granules_5u6"]
+    ks_w = [r["k_clicks"] for r in w_dg]
+    dsc_w = [r["dice"] * 100.0 for r in w_dg]
+    ax.plot(ks_w, dsc_w, marker="o", linewidth=2.2, markersize=6, color="#8E44AD", label=r"Whole-vol. dense gran. ($5 \cup 6$)")
+    ax.annotate(
+        "k=2: 5/5 TP\n(F1 0.833)",
+        xy=(2, dsc_w[2]),
+        xytext=(3.2, 89.8),
+        fontsize=7.8,
+        fontweight="bold",
+        color="#6C3483",
+        arrowprops=dict(arrowstyle="->", color="#6C3483", lw=1.1),
+    )
+
+    po = n4_data["per_object_proofreading"]
+    ks_o = [0, 1, 2, 3, 4, 5]
+    po_series = [
+        ("5", "Per-obj. dense gran. (n=5)", "#E67E22", "s"),
+        ("2", "Per-obj. mitochondria (n=18)", "#27AE60", "^"),
+        ("6", "Per-obj. dense cores (n=5)", "#C0392B", "D"),
+    ]
+    for cid, lbl, col, mk in po_series:
+        ys = [po[cid]["mean_dsc_by_k"][str(k)] * 100.0 for k in ks_o]
+        ax.plot(ks_o, ys, marker=mk, linewidth=1.9, markersize=5.5, linestyle="--", color=col, label=lbl)
+
+    ax.set_xticks(range(0, 11))
+    ax.set_xlabel("Error-Guided Proofreading Clicks (k)", fontsize=9.5, fontweight="bold")
+    ax.set_ylabel("3D DSC (%)", fontsize=9.5, fontweight="bold")
+    ax.set_ylim(45, 95)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.set_title("(C) Interactive Proofreading from ResEncM Output\n(nnInteractive v1.0 Previous-Prediction Channel)", fontsize=10, fontweight="bold", pad=8)
+    ax.legend(fontsize=7.6, loc="lower right", frameon=True, facecolor="white")
+
+    # --- Panel D: Monte Carlo Prompt-Jitter Robustness (20 trials/object) ---
+    ax = axes[1, 1]
     r2_path = RESULTS_DIR / "reviewer2_phase1_metrics.json"
     if r2_path.exists():
         with open(r2_path, "r", encoding="utf-8") as f:
@@ -372,15 +438,15 @@ def generate_figure6_stats():
         ax.errorbar(xs, means, yerr=sds, marker=mk, linewidth=2.0, markersize=6, capsize=4, color=col, label=lbl)
 
     ax.set_xticks(xs)
-    ax.set_xticklabels(x_labels, fontsize=8.5)
+    ax.set_xticklabels(x_labels, fontsize=8.8)
     ax.set_ylabel("Per-Object 3D DSC (%, Mean ± SD)", fontsize=9.5, fontweight="bold")
     ax.set_ylim(30, 100)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_title(f"(C) Monte Carlo Prompt-Jitter\nRobustness ({trial_lbl})", fontsize=10, fontweight="bold", pad=8)
+    ax.set_title(f"(D) Monte Carlo Prompt-Jitter\nRobustness ({trial_lbl})", fontsize=10, fontweight="bold", pad=8)
     ax.legend(fontsize=7.8, loc="lower left", frameon=True, facecolor="white")
 
-    plt.tight_layout(w_pad=2.2)
-    out_path = FIGURES_DIR / "Figure6_Hybrid_Stats_Jitter.png"
+    plt.tight_layout(w_pad=2.4, h_pad=2.4)
+    out_path = FIGURES_DIR / "Figure5_Hybrid_Stats_Jitter.png"
     fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
@@ -472,18 +538,12 @@ def generate_figure1_2d_overlay():
 
 def generate_figure2_3d_reconstruction():
     lbl_vol = tifffile.imread(str(DATA_DIR / "platelet-24-labels.tif"))
-    nnunet_pred = np.load(NNUNET_PRED_PATH)
-    hyb_npz = np.load(RESULTS_DIR / "hybrid_platelet24_pred.npz")
+    resencm_pred = np.load(RESULTS_DIR / "resencm_aniso" / "pred_platelet24_resencm_aniso.npy")
 
-    # Central human platelet subvolume (Y: 250-600, X: 200-550)
-    sl = (slice(None), slice(250, 600), slice(200, 550))
+    # Subvolume containing BOTH a detected dense granule (DG #1) and the single dense granule missed by ResEncM (DG #5: z=19-22, y=458-488, x=59-90)
+    sl = (slice(None), slice(300, 650), slice(0, 350))
     gt_sub = lbl_vol[sl]
-    nn_sub = nnunet_pred[sl]
-
-    # Build combined hybrid prediction on the subvolume (nnU-Net cell/OCS/alpha + click-free hybrid dense/core/mito)
-    hyb_mito = hyb_npz["c2_hybrid_iso"][sl].astype(bool)
-    hyb_dg = hyb_npz["c5_hybrid_native"][sl].astype(bool)
-    hyb_core = hyb_npz["c6_hybrid_iso"][sl].astype(bool)
+    res_sub = resencm_pred[sl]
 
     fig = plt.figure(figsize=(13.0, 6.0), dpi=600, facecolor="white")
 
@@ -491,7 +551,7 @@ def generate_figure2_3d_reconstruction():
         (
             1,
             "(A) Expert Reference Standard",
-            "platelet-24-labels.tif (Y: 250–600, X: 200–550)",
+            "platelet-24-labels.tif (Y: 300–650, X: 0–350; includes missed DG)",
             {
                 "cell": gt_sub > 0,
                 "mito": gt_sub == 2,
@@ -503,28 +563,35 @@ def generate_figure2_3d_reconstruction():
         ),
         (
             2,
-            "(B) Combined Hybrid Model",
-            "nnU-Net (cell, OCS, α-granules) + nnInteractive (mito, dense)",
+            "(B) Supervised nnU-Net v2 ResEncM",
+            "Epoch 56 (Fold 0, 50×10×10 nm spacing; MIoU^(org) = 0.590)",
             {
-                "cell": nn_sub > 0,
-                "mito": hyb_mito,
-                "alpha": nn_sub == 3,
-                "ocs": nn_sub == 4,
-                "dg": hyb_dg,
-                "core": hyb_core,
+                "cell": res_sub > 0,
+                "mito": res_sub == 2,
+                "alpha": res_sub == 3,
+                "ocs": res_sub == 4,
+                "dg": (res_sub == 5) | (res_sub == 6),
+                "core": res_sub == 6,
             },
         ),
     ]
 
     for col_idx, title, subtitle, mdict in panels:
         ax = fig.add_subplot(1, 2, col_idx, projection="3d")
-        add_mesh(ax, mdict["cell"], color="#5DADE2", alpha=0.14, step_size=3)
-        add_mesh(ax, mdict["ocs"], color="#8E44AD", alpha=0.45, step_size=2)
-        add_mesh(ax, mdict["alpha"], color="#F4D03F", alpha=0.78, step_size=2)
-        add_mesh(ax, mdict["mito"], color="#27AE60", alpha=0.88, step_size=2)
-        add_mesh(ax, mdict["dg"], color="#E67E22", alpha=0.85, step_size=1)
-        add_mesh(ax, mdict["core"], color="#C0392B", alpha=0.95, step_size=1)
+        add_mesh(ax, mdict["cell"], color="#5DADE2", alpha=0.10, step_size=3)
+        add_mesh(ax, mdict["ocs"], color="#8E44AD", alpha=0.35, step_size=2)
+        add_mesh(ax, mdict["alpha"], color="#F4D03F", alpha=0.48, step_size=2)
+        add_mesh(ax, mdict["mito"], color="#27AE60", alpha=0.72, step_size=2)
+        add_mesh(ax, mdict["dg"], color="#E67E22", alpha=0.95, step_size=1)
+        add_mesh(ax, mdict["core"], color="#C0392B", alpha=1.0, step_size=1)
         style_3d_axis(ax, gt_sub.shape, title, subtitle, elev=28, azim=-52)
+        # Annotate DG #5 (the single dense granule missed by ResEncM: z=19-22, y=458-488, x=59-90)
+        # Crop origin is (z=0, y=300, x=0) -> in µm: x=0.75, y=1.73, z=1.05
+        if col_idx == 1:
+            ax.text(0.75, 1.73, 1.24, "DG #5\n(GT present)", color="#A04000", fontsize=7.5, fontweight="bold", ha="center", va="bottom")
+        else:
+            ax.text(0.75, 1.73, 1.24, "DG #5\n(missed)", color="#C0392B", fontsize=7.5, fontweight="bold", ha="center", va="bottom")
+            ax.scatter([0.75], [1.73], [1.05], s=95, facecolors="none", edgecolors="#C0392B", linewidths=1.6, linestyle="--")
 
     legend_handles = [
         Patch(facecolor="#5DADE2", alpha=0.4, label="Cytoplasm (Class 1)"),
@@ -532,7 +599,7 @@ def generate_figure2_3d_reconstruction():
         Patch(facecolor="#F4D03F", label="α-granules (Class 3)"),
         Patch(facecolor="#8E44AD", alpha=0.7, label="OCS (Class 4)"),
         Patch(facecolor="#E67E22", label="Dense granules (5 ∪ 6)"),
-        Patch(facecolor="#C0392B", label="Dense cores (Class 6)"),
+        Patch(facecolor="#C0392B", label="Dense cores (Class 6, inside granules)"),
     ]
     fig.legend(handles=legend_handles, loc="lower center", ncol=6, frameon=True, facecolor="#F8F9FA", edgecolor="#D0D7DE", fontsize=8.5, bbox_to_anchor=(0.5, 0.015))
     plt.subplots_adjust(left=0.03, right=0.98, top=0.90, bottom=0.11, wspace=0.10)
@@ -550,23 +617,25 @@ def generate_figure3_benchmark():
         "axes.spines.right": False,
     })
 
-    classes = ["Cell /\ncytoplasm", "Mito-\nchondria", "α-\ngranules", "OCS", "Whole dense\ngranules", "Dense\ncores"]
+    classes = ["Mito-\nchondria", "α-\ngranules", "OCS", "Whole dense\ngranules", "Dense\ncores"]
     x = np.arange(len(classes))
 
     with open(RESULTS_DIR / "metrics_summary.json", "r", encoding="utf-8") as f:
         m_sum = json.load(f)["classes"]
     with open(RESULTS_DIR / "advanced_improvements.json", "r", encoding="utf-8") as f:
         adv_sum = json.load(f)["classes"]
+    with open(RESULTS_DIR / "resencm_aniso" / "resencm_full_evaluation.json", "r", encoding="utf-8") as f:
+        res_sum = json.load(f)["largest_object_boundary_morpho"]
 
-    cids_all = ["1", "2", "3", "4", "5", "6"]
+    cids_org = ["2", "3", "4", "5", "6"]
     # Table 3: nnInteractive per-object mean DSC (top-3 per class on platelet-24)
-    c1_click = [round(m_sum[c]["mean_dice_1click"] * 100.0, 1) for c in cids_all]
-    c2_box = [round(m_sum[c]["mean_dice_bbox2d"] * 100.0, 1) for c in cids_all]
-    c3_box2 = [round(m_sum[c]["mean_dice_bbox_plus_2clicks"] * 100.0, 1) for c in cids_all]
+    c1_click = [round(m_sum[c]["mean_dice_1click"] * 100.0, 1) for c in cids_org]
+    c2_box = [round(m_sum[c]["mean_dice_bbox2d"] * 100.0, 1) for c in cids_org]
+    c3_box2 = [round(m_sum[c]["mean_dice_bbox_plus_2clicks"] * 100.0, 1) for c in cids_org]
 
-    # Table 4: Direct same-object comparison (largest object per class)
-    nn_same = [round(adv_sum[c]["nnunet_raw_dice"] * 100.0, 1) for c in cids_all]
-    nni_same = [round(adv_sum[c]["baseline_bbox_plus_2clicks_dice"] * 100.0, 1) for c in cids_all]
+    # Table 4: Direct same-object comparison (largest object per class: ResEncM vs nnInteractive v1.0)
+    nn_same = [round(res_sum[c]["dice"] * 100.0, 1) for c in cids_org]
+    nni_same = [round(adv_sum[c]["baseline_bbox_plus_2clicks_dice"] * 100.0, 1) for c in cids_org]
 
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 4.8), dpi=600, facecolor="white")
 
@@ -585,14 +654,14 @@ def generate_figure3_benchmark():
     ax.set_title("(A) nnInteractive v1.0 Prompt Ablation\n(3 Largest Objects / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
     ax.legend(fontsize=8, loc="upper left", ncol=2, frameon=True, facecolor="white")
 
-    # Panel B: Direct same-object comparison
+    # Panel B: Direct same-object comparison (ResEncM vs nnInteractive v1.0)
     ax = axes[1]
     w2 = 0.34
-    b1 = ax.bar(x - w2 / 2, nn_same, width=w2, color="#7F8C8D", label="nnU-Net v2.8.1 (same object)")
+    b1 = ax.bar(x - w2 / 2, nn_same, width=w2, color="#E67E22", label="nnU-Net v2 ResEncM (same object)")
     b2 = ax.bar(x + w2 / 2, nni_same, width=w2, color="#27AE60", label="nnInteractive v1.0 (box + 2 clicks)")
     for i in range(len(classes)):
         diff = nni_same[i] - nn_same[i]
-        col = "#1E8449" if diff >= 0 else "#C0392B"
+        col = "#1E8449" if diff >= 0 else "#D35400"
         top = max(nn_same[i], nni_same[i]) + 2.0
         ax.text(x[i], top, f"{diff:+.1f} pp", ha="center", va="bottom", fontsize=8.0, fontweight="bold", color=col)
     ax.set_xticks(x)
@@ -600,7 +669,7 @@ def generate_figure3_benchmark():
     ax.set_ylabel("Single-Object 3D DSC (%)", fontsize=9.5, fontweight="bold")
     ax.set_ylim(0, 106)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.set_title("(B) Head-to-Head Same-Object Comparison\n(Largest Object / Class, platelet-24)", fontsize=10, fontweight="bold", pad=8)
+    ax.set_title("(B) Head-to-Head Same-Object Comparison\n(Largest Object / Class; Δ = nnInteractive − ResEncM)", fontsize=9.8, fontweight="bold", pad=8)
     ax.legend(fontsize=8, loc="upper left", frameon=True, facecolor="white")
 
     plt.tight_layout(w_pad=2.5)
@@ -647,7 +716,7 @@ def generate_figure_s2_interaction_curve():
     ax.set_title("nnInteractive v1.0 Interaction Curve (platelet-24.tif)", fontsize=10.5, fontweight="bold", pad=8)
     ax.legend(fontsize=8.5, loc="lower right", frameon=True, facecolor="white")
     plt.tight_layout()
-    out_path = FIGURES_DIR / "FigureS2_Interaction_Curve.png"
+    out_path = FIGURES_DIR / "FigureS1_Interaction_Curve.png"
     fig.savefig(out_path, dpi=600, facecolor="white")
     plt.close(fig)
     print(f"[OK] Saved {out_path}")
