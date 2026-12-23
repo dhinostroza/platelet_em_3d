@@ -1,0 +1,74 @@
+{
+  "isotropic_v1.0": {
+    "alone": 0.4147,
+    "hybrid": 0.5051,
+    "hybrid_ci95": [
+      0.3195,
+      0.5996
+    ],
+    "diff": 0.0904,
+    "diff_ci95": [
+      0.0127,
+      0.1483
+    ],
+    "z_resolution": {
+      "2": "iso",
+      "5": "native",
+      "6": "iso"
+    }
+  },
+  "isotropic_v2.1": {
+    "alone": 0.4147,
+    "hybrid": 0.5147,
+    "hybrid_ci95": [
+      0.3177,
+      0.6203
+    ],
+    "diff": 0.1,
+    "diff_ci95": [
+      0.0128,
+      0.1659
+    ],
+    "z_resolution": {
+      "2": "native",
+      "5": "native",
+      "6": "iso"
+    }
+  },
+  "resencm_v1.0": {
+    "alone": 0.59,
+    "hybrid": 0.5604,
+    "hybrid_ci95": [
+      0.4332,
+      0.6205
+    ],
+    "diff": -0.0297,
+    "diff_ci95": [
+      -0.0536,
+      0.0027
+    ],
+    "z_resolution": {
+      "2": "native",
+      "5": "iso",
+      "6": "native"
+    }
+  },
+  "resencm_v2.1": {
+    "alone": 0.59,
+    "hybrid": 0.5181,
+    "hybrid_ci95": [
+      0.4027,
+      0.588
+    ],
+    "diff": -0.0719,
+    "diff_ci95": [
+      -0.1019,
+      -0.0217
+    ],
+    "z_resolution": {
+      "2": "native",
+      "5": "iso",
+      "6": "iso"
+    }
+  }
+}
