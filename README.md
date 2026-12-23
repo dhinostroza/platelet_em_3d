@@ -89,6 +89,7 @@ Labels are in `platelet-50-labels.tif` and `platelet-24-labels.tif`. Voxels are 
 | `run_microsam_baseline.py` | µSAM baseline |
 | `generate_publication_figures.py` | Generate Figures 1–5 and S1 from the saved results and the TIFF files |
 | `generate_graphical_abstract_iscience.py` | Generate the graphical abstract |
+| `export_to_docx.py` | Convert the Markdown manuscript drafts to Word |
 | `app.py`, `app_en.py` | Interactive 3D viewer in English and Spanish |
 
 ## Setup
@@ -100,7 +101,7 @@ git clone https://github.com/dhinostroza/platelet_em_3d.git
 cd platelet_em_3d
 python3.11 -m venv .venv
 source .venv/bin/activate
-pip install nninteractive==2.8.2 nnunetv2==2.9.0 numpy scipy scikit-image tifffile matplotlib nibabel pandas streamlit plotly
+pip install nninteractive==2.8.2 nnunetv2==2.9.0 numpy scipy scikit-image tifffile matplotlib nibabel pandas streamlit plotly python-docx
 ```
 
 The isotropic ablation was trained with nnU-Net v2.8.1. The µSAM baseline also needs [micro-sam](https://github.com/computational-cell-analytics/micro-sam).

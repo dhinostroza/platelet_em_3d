@@ -61,55 +61,68 @@ def clean_latex_math(text: str) -> str:
             (r"10^{-13}", "10⁻¹³"),
             (r"10^{-14}", "10⁻¹⁴"),
             (r"10^9", "10⁹"),
-            (r"^{1,*}", "1,*"),
-            (r"^{1}", "1"),
-            (r"^{2}", "2"),
-            (r"^{*}", "*"),
-            (r"N_{\text{vox}}", "N_vox"),
-            (r"N_{vox}", "N_vox"),
             ("{,}", ","),
+            (r"\rightarrow", "→"),
+            (r"\to", "→"),
         ]
         for old, new in replacements:
             s = s.replace(old, new)
         s = re.sub(r"\\text\{([^}]*)\}", r"\1", s)
+        # Real super/subscripts: wrap in sentinels that emit_runs turns into Word formatting
+        s = re.sub(r"\^\{([^{}]*)\}", lambda m: SUP_OPEN + m.group(1) + SUP_CLOSE, s)
+        s = re.sub(r"_\{([^{}]*)\}", lambda m: SUB_OPEN + m.group(1) + SUB_CLOSE, s)
+        s = re.sub(r"\^\(([^()]*)\)", lambda m: SUP_OPEN + m.group(1) + SUP_CLOSE, s)  # e.g. \frac output π^(1/3)
+        s = re.sub(r"(?<![A-Za-z0-9])-(?=\d)", "−", s)
         s = s.replace("{", "").replace("}", "")
         return s
 
     return re.sub(r"\$([^$]+)\$", replace_math, text)
 
 
+SUP_OPEN, SUP_CLOSE, SUB_OPEN, SUB_CLOSE = "\x01", "\x02", "\x03", "\x04"
+_SCRIPT_RE = re.compile(r"(\x01[^\x02]*\x02|\x03[^\x04]*\x04)")
+
+
+def emit_runs(paragraph, text: str, size_pt: float, bold=False, italic=False, color=None):
+    """Add text as runs, turning super/subscript sentinels into Word super/subscript."""
+    for part in _SCRIPT_RE.split(text):
+        if not part:
+            continue
+        run = paragraph.add_run(part.strip("\x01\x02\x03\x04"))
+        run.font.size = Pt(size_pt)
+        run.bold = bold or None
+        run.italic = italic or None
+        if color is not None:
+            run.font.color.rgb = color
+        if part[0] == SUP_OPEN:
+            run.font.superscript = True
+        elif part[0] == SUB_OPEN:
+            run.font.subscript = True
+
+
+def clean_plain(text: str) -> str:
+    """Math cleanup plus removal of Markdown code/escape marks, for headings and table headers."""
+    return clean_latex_math(text).replace("`", "").replace("\\*", "*")
+
+
 def add_formatted_runs(paragraph, text: str, base_size_pt: float = 11.0, italic_default: bool = False):
     """Parse **bold**, *italic*, `code`, and superscripts (^1,^2,^*) into Word runs."""
-    text = clean_latex_math(text)
-    # Remove backticks for clean journal look
-    text = text.replace("`", "")
+    text = clean_latex_math(text).replace("`", "").replace("\\*", "\u2020")
 
     # Tokenize **bold** and *italic*
     pattern = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*)")
     pos = 0
     for m in pattern.finditer(text):
         if m.start() > pos:
-            run = paragraph.add_run(text[pos:m.start()])
-            run.font.size = Pt(base_size_pt)
-            if italic_default:
-                run.italic = True
+            emit_runs(paragraph, text[pos:m.start()], base_size_pt, italic=italic_default)
         tok = m.group(0)
-        if tok.startswith("**") and tok.endswith("**"):
-            run = paragraph.add_run(tok[2:-2])
-            run.bold = True
-            run.font.size = Pt(base_size_pt)
-            if italic_default:
-                run.italic = True
-        elif tok.startswith("*") and tok.endswith("*"):
-            run = paragraph.add_run(tok[1:-1])
-            run.italic = True
-            run.font.size = Pt(base_size_pt)
+        if tok.startswith("**"):
+            emit_runs(paragraph, tok[2:-2], base_size_pt, bold=True, italic=italic_default)
+        else:
+            emit_runs(paragraph, tok[1:-1], base_size_pt, italic=True)
         pos = m.end()
     if pos < len(text):
-        run = paragraph.add_run(text[pos:])
-        run.font.size = Pt(base_size_pt)
-        if italic_default:
-            run.italic = True
+        emit_runs(paragraph, text[pos:], base_size_pt, italic=italic_default)
 
 
 def set_cell_shading(cell, hex_color: str):
@@ -198,24 +211,26 @@ def convert_md_to_docx(md_path: Path, docx_path: Path, compact_tables: bool = Fa
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(10)
-            r = p.add_run(clean_latex_math(line[2:].strip()))
-            r.bold = True
-            r.font.size = Pt(16)
-            r.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
+            emit_runs(p, clean_plain(line[2:].strip()), 16, bold=True, color=RGBColor(0x1B, 0x36, 0x5D))
             i += 1
             continue
         if line.startswith("## "):
-            heading_text = clean_latex_math(line[3:].strip())
+            heading_text = clean_plain(line[3:].strip())
             if heading_text in ("Tables", "Figures"):
                 doc.add_page_break()
             p = doc.add_paragraph()
             p.paragraph_format.space_before = Pt(14)
             p.paragraph_format.space_after = Pt(6)
             p.paragraph_format.keep_with_next = True
-            r = p.add_run(heading_text)
-            r.bold = True
-            r.font.size = Pt(13)
-            r.font.color.rgb = RGBColor(0x1B, 0x36, 0x5D)
+            emit_runs(p, heading_text, 13, bold=True, color=RGBColor(0x1B, 0x36, 0x5D))
+            i += 1
+            continue
+        if line.startswith("#### "):
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(8)
+            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.keep_with_next = True
+            emit_runs(p, clean_plain(line[5:].strip()), 10.5, bold=True, italic=True, color=RGBColor(0x2B, 0x4C, 0x7E))
             i += 1
             continue
         if line.startswith("### "):
@@ -223,10 +238,7 @@ def convert_md_to_docx(md_path: Path, docx_path: Path, compact_tables: bool = Fa
             p.paragraph_format.space_before = Pt(10)
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_with_next = True
-            r = p.add_run(clean_latex_math(line[4:].strip()))
-            r.bold = True
-            r.font.size = Pt(11.5)
-            r.font.color.rgb = RGBColor(0x2B, 0x4C, 0x7E)
+            emit_runs(p, clean_plain(line[4:].strip()), 11.5, bold=True, color=RGBColor(0x2B, 0x4C, 0x7E))
             i += 1
             continue
 
@@ -270,10 +282,7 @@ def convert_md_to_docx(md_path: Path, docx_path: Path, compact_tables: bool = Fa
                         val = row[c_idx] if c_idx < len(row) else ""
                         if r_idx == 0:
                             set_cell_shading(cell, "1B365D")
-                            run = cp.add_run(clean_latex_math(val.replace("**", "").replace("`", "")))
-                            run.bold = True
-                            run.font.size = Pt(font_sz)
-                            run.font.color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
+                            emit_runs(cp, clean_plain(val.replace("**", "")), font_sz, bold=True, color=RGBColor(0xFF, 0xFF, 0xFF))
                         else:
                             if r_idx % 2 == 0:
                                 set_cell_shading(cell, "F4F6F9")
